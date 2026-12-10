@@ -1,0 +1,372 @@
+# ************************************************************************************************
+# Warning: YAML source code for Canvas Apps should only be used to review changes made within Power Apps Studio and for minor edits (Preview).
+# Use the maker portal to create and edit your Power Apps.
+# 
+# The schema file for Canvas Apps is available at https://go.microsoft.com/fwlink/?linkid=2304907
+# 
+# For more information, visit https://go.microsoft.com/fwlink/?linkid=2292623
+# ************************************************************************************************
+Screens:
+  scrContratos:
+    Properties:
+      Fill: =RGBA(245, 248, 250, 1)
+      LoadingSpinnerColor: =RGBA(0, 51, 102, 1)
+      OnVisible: |-
+        =If(IsEmpty(colFaixasLanternim), ClearCollect(colFaixasLanternim, Table({Sala: "S02", Inicio: 101, Fim: 232}, {Sala: "S03", Inicio: 301, Fim: 432}, {Sala: "S04", Inicio: 501, Fim: 632}, {Sala: "S05A", Inicio: 701, Fim: 829}, {Sala: "S05B", Inicio: 901, Fim: 1029}, {Sala: "S06", Inicio: 1101, Fim: 1417}, {Sala: "S07", Inicio: 1501, Fim: 1820}))); Set(varSalvando, false); IfError(Refresh(lstContratos), Notify("Não foi possível carregar os contratos. Use Atualizar para tentar novamente.", NotificationType.Error))
+    Children:
+      - cntContratos:
+          Control: GroupContainer@1.5.0
+          Variant: AutoLayout
+          Properties:
+            DropShadow: =DropShadow.None
+            Fill: =RGBA(0,0,0,0)
+            Height: =Parent.Height
+            LayoutAlignItems: =LayoutAlignItems.Stretch
+            LayoutDirection: =LayoutDirection.Vertical
+            LayoutGap: =8
+            PaddingBottom: =16
+            PaddingLeft: =If(Parent.Width < 600, 12, 28)
+            PaddingRight: =If(Parent.Width < 600, 12, 28)
+            PaddingTop: =16
+            RadiusBottomLeft: =0
+            RadiusBottomRight: =0
+            RadiusTopLeft: =0
+            RadiusTopRight: =0
+            Width: =Parent.Width
+          Children:
+            - cntContratosHeader:
+                Control: GroupContainer@1.5.0
+                Variant: AutoLayout
+                Properties:
+                  DropShadow: =DropShadow.None
+                  Fill: =RGBA(0, 94, 158, 1)
+                  FillPortions: =0
+                  Height: =68
+                  LayoutAlignItems: =LayoutAlignItems.Stretch
+                  LayoutDirection: =LayoutDirection.Horizontal
+                  LayoutGap: =8
+                  LayoutMinHeight: =0
+                  LayoutMinWidth: =0
+                  PaddingBottom: =12
+                  PaddingLeft: =18
+                  PaddingRight: =12
+                  PaddingTop: =12
+                  RadiusBottomLeft: =8
+                  RadiusBottomRight: =8
+                  RadiusTopLeft: =8
+                  RadiusTopRight: =8
+                  Width: =Parent.Width
+                Children:
+                  - lblContratosApp:
+                      Control: Label@2.5.1
+                      Properties:
+                        BorderColor: =RGBA(0, 0, 0, 1)
+                        Color: =RGBA(255, 255, 255, 1)
+                        DisabledColor: =RGBA(186, 186, 186, 1)
+                        FillPortions: =1
+                        Font: =Font.'Segoe UI'
+                        FontWeight: =FontWeight.Semibold
+                        Height: =44
+                        LayoutMinWidth: =0
+                        PaddingBottom: =0
+                        PaddingLeft: =0
+                        PaddingRight: =0
+                        PaddingTop: =0
+                        Size: =If(scrContratos.Width < 600, 18, 23)
+                        Text: =If(scrContratos.Width < 600, "Lanternim", "Limpeza do Lanternim")
+                        Width: =Parent.Width
+                  - btnCriarContrato:
+                      Control: Classic/Button@2.2.0
+                      Properties:
+                        BorderColor: =RGBA(0, 94, 158, 1)
+                        BorderThickness: =0
+                        Color: =RGBA(0, 94, 158, 1)
+                        DisabledBorderColor: =ColorFade(Self.BorderColor, 70%)
+                        DisabledColor: =RGBA(91, 111, 128, 1)
+                        DisabledFill: =RGBA(230, 235, 239, 1)
+                        Fill: =RGBA(255, 255, 255, 1)
+                        Font: =Font.'Segoe UI'
+                        Height: =44
+                        HoverBorderColor: =ColorFade(Self.BorderColor, 20%)
+                        HoverColor: =RGBA(0, 94, 158, 1)
+                        HoverFill: =RGBA(235, 245, 251, 1)
+                        LayoutMinHeight: =44
+                        LayoutMinWidth: =0
+                        OnSelect: =Set(varEditandoContrato, false); Set(varNovaSala, ""); Set(varErroContrato, ""); Set(varSalvandoContrato, false); Set(varContratoDescartar, false); ResetForm(frmContrato); NewForm(frmContrato); Navigate(scrNovoContrato, ScreenTransition.None)
+                        PressedBorderColor: =Self.Fill
+                        PressedColor: =RGBA(255, 255, 255, 1)
+                        PressedFill: =RGBA(0, 69, 120, 1)
+                        RadiusBottomLeft: =6
+                        RadiusBottomRight: =6
+                        RadiusTopLeft: =6
+                        RadiusTopRight: =6
+                        Size: =13
+                        Text: ="+ Novo contrato"
+                        Width: =150
+            - lblContratosTitulo:
+                Control: Label@2.5.1
+                Properties:
+                  BorderColor: =RGBA(0, 0, 0, 1)
+                  Color: =RGBA(26, 53, 72, 1)
+                  DisabledColor: =RGBA(186, 186, 186, 1)
+                  Font: =Font.'Segoe UI'
+                  FontWeight: =FontWeight.Semibold
+                  LayoutMinWidth: =0
+                  PaddingBottom: =0
+                  PaddingLeft: =0
+                  PaddingRight: =0
+                  PaddingTop: =0
+                  Size: =24
+                  Text: ="Contratos"
+                  Width: =Parent.Width
+            - lblContratosAjuda:
+                Control: Label@2.5.1
+                Properties:
+                  BorderColor: =RGBA(0, 0, 0, 1)
+                  Color: =RGBA(91, 111, 128, 1)
+                  DisabledColor: =RGBA(186, 186, 186, 1)
+                  Font: =Font.'Segoe UI'
+                  Height: =If(scrContratos.Width < 600, 38, 26)
+                  LayoutMinWidth: =0
+                  PaddingBottom: =0
+                  PaddingLeft: =0
+                  PaddingRight: =0
+                  PaddingTop: =0
+                  Size: =12
+                  Text: ="Escolha um contrato para lançar atividades e acompanhar o histórico."
+                  Width: =Parent.Width
+            - cntContratosFiltro:
+                Control: GroupContainer@1.5.0
+                Variant: AutoLayout
+                Properties:
+                  DropShadow: =DropShadow.None
+                  Fill: =RGBA(0,0,0,0)
+                  FillPortions: =0
+                  Height: =46
+                  LayoutAlignItems: =LayoutAlignItems.Stretch
+                  LayoutDirection: =LayoutDirection.Horizontal
+                  LayoutGap: =8
+                  LayoutMinHeight: =0
+                  LayoutMinWidth: =0
+                  RadiusBottomLeft: =0
+                  RadiusBottomRight: =0
+                  RadiusTopLeft: =0
+                  RadiusTopRight: =0
+                  Width: =Parent.Width
+                Children:
+                  - txtBuscaContrato:
+                      Control: Classic/TextInput@2.3.2
+                      Properties:
+                        AccessibleLabel: ="Pesquisar lançamentos por sala, ticket ou início da data"
+                        AlignInContainer: =AlignInContainer.Stretch
+                        BorderColor: =RGBA(215, 225, 233, 1)
+                        BorderThickness: =1
+                        Color: =RGBA(26, 53, 72, 1)
+                        Default: =""
+                        DelayOutput: =true
+                        DisabledBorderColor: =RGBA(0, 0, 0, 0)
+                        DisabledColor: =RGBA(161, 159, 157, 1)
+                        DisabledFill: =RGBA(242, 242, 241, 0)
+                        FillPortions: =1
+                        FocusedBorderColor: =RGBA(0, 94, 158, 1)
+                        FocusedBorderThickness: =2
+                        Font: =Font.'Segoe UI'
+                        Height: =44
+                        HintText: ="Buscar contrato"
+                        HoverBorderColor: =RGBA(0, 94, 158, 1)
+                        HoverColor: =RGBA(50, 49, 48, 1)
+                        HoverFill: =RGBA(255, 255, 255, 1)
+                        LayoutMinWidth: =0
+                        MaxLength: =255
+                        PressedBorderColor: =RGBA(0, 120, 212, 1)
+                        PressedColor: =RGBA(50, 49, 48, 1)
+                        PressedFill: =RGBA(255, 255, 255, 1)
+                        RadiusBottomLeft: =6
+                        RadiusBottomRight: =6
+                        RadiusTopLeft: =6
+                        RadiusTopRight: =6
+                        Size: =11
+                        Width: =Parent.Width - 112
+                  - btnAtualizarContratos:
+                      Control: Classic/Button@2.2.0
+                      Properties:
+                        BorderColor: =RGBA(0, 94, 158, 1)
+                        BorderThickness: =0
+                        Color: =RGBA(0, 94, 158, 1)
+                        DisabledBorderColor: =ColorFade(Self.BorderColor, 70%)
+                        DisabledColor: =RGBA(91, 111, 128, 1)
+                        DisabledFill: =RGBA(230, 235, 239, 1)
+                        Fill: =RGBA(235, 245, 251, 1)
+                        Font: =Font.'Segoe UI'
+                        Height: =44
+                        HoverBorderColor: =ColorFade(Self.BorderColor, 20%)
+                        HoverColor: =RGBA(0, 94, 158, 1)
+                        HoverFill: =RGBA(0, 77, 130, 1)
+                        LayoutMinHeight: =44
+                        LayoutMinWidth: =0
+                        OnSelect: =IfError(Refresh(lstContratos), Notify("Não foi possível atualizar os contratos. " & FirstError.Message, NotificationType.Error))
+                        PressedBorderColor: =Self.Fill
+                        PressedColor: =RGBA(255, 255, 255, 1)
+                        PressedFill: =RGBA(0, 69, 120, 1)
+                        RadiusBottomLeft: =6
+                        RadiusBottomRight: =6
+                        RadiusTopLeft: =6
+                        RadiusTopRight: =6
+                        Size: =13
+                        Text: ="Atualizar"
+                        Width: =104
+            - galContratos:
+                Control: Gallery@2.15.0
+                Variant: BrowseLayout_Vertical_ThreeTextVariant_ver5.0
+                Properties:
+                  AccessibleLabel: ="Contratos de limpeza. Selecione um contrato para abrir seus lançamentos."
+                  BorderColor: =RGBA(0, 0, 0, 1)
+                  Height: =400
+                  Items: =SortByColumns(Filter(lstContratos, IsBlank(txtBuscaContrato.Text) || StartsWith(Título, txtBuscaContrato.Text)), "ID", SortOrder.Descending)
+                  LayoutMinHeight: =150
+                  LayoutMinWidth: =0
+                  OnSelect: =Set(varContrato, ThisItem); Set(varContratoId, ThisItem.ID); Set(varSala, ThisItem.Sala.Value); Navigate(MainScreen1, ScreenTransition.None)
+                  TabIndex: =0
+                  TemplateFill: =RGBA(255, 255, 255, 1)
+                  TemplatePadding: =8
+                  TemplateSize: =204
+                  Width: =Parent.Width
+                  WrapCount: =If(Self.Width < 760, 1, If(Self.Width < 1200, 2, 3))
+                Children:
+                  - lblContratoSala:
+                      Control: Label@2.5.1
+                      Properties:
+                        BorderColor: =RGBA(0, 0, 0, 1)
+                        Color: =RGBA(0, 94, 158, 1)
+                        DisabledColor: =RGBA(186, 186, 186, 1)
+                        Font: =Font.'Segoe UI'
+                        FontWeight: =FontWeight.Semibold
+                        Height: =32
+                        OnSelect: =Select(Parent)
+                        PaddingBottom: =0
+                        PaddingLeft: =0
+                        PaddingRight: =0
+                        PaddingTop: =0
+                        Size: =20
+                        Text: =ThisItem.Sala.Value
+                        Width: =Parent.TemplateWidth - 168
+                        X: =18
+                        Y: =14
+                  - lblContratoStatus:
+                      Control: Label@2.5.1
+                      Properties:
+                        Align: =Align.Center
+                        BorderColor: =RGBA(0, 0, 0, 1)
+                        Color: =RGBA(0, 94, 158, 1)
+                        DisabledColor: =RGBA(186, 186, 186, 1)
+                        Fill: =RGBA(235, 245, 251, 1)
+                        Font: =Font.'Segoe UI'
+                        Height: =28
+                        OnSelect: =Select(Parent)
+                        PaddingBottom: =0
+                        PaddingLeft: =0
+                        PaddingRight: =0
+                        PaddingTop: =0
+                        Size: =11
+                        Text: =Coalesce(ThisItem.StatusContrato.Value, "Sem status")
+                        Width: =138
+                        X: =Parent.TemplateWidth - 154
+                        Y: =16
+                  - lblContratoNome:
+                      Control: Label@2.5.1
+                      Properties:
+                        BorderColor: =RGBA(0, 0, 0, 1)
+                        Color: =RGBA(91, 111, 128, 1)
+                        DisabledColor: =RGBA(186, 186, 186, 1)
+                        Font: =Font.'Segoe UI'
+                        Height: =24
+                        OnSelect: =Select(Parent)
+                        PaddingBottom: =0
+                        PaddingLeft: =0
+                        PaddingRight: =0
+                        PaddingTop: =0
+                        Size: =12
+                        Text: =ThisItem.Título
+                        Width: =Parent.TemplateWidth - 36
+                        X: =18
+                        Y: =50
+                  - lblContratoMetros:
+                      Control: Label@2.5.1
+                      Properties:
+                        BorderColor: =RGBA(0, 0, 0, 1)
+                        Color: =RGBA(26, 53, 72, 1)
+                        DisabledColor: =RGBA(186, 186, 186, 1)
+                        Font: =Font.'Segoe UI'
+                        FontWeight: =FontWeight.Semibold
+                        Height: =28
+                        OnSelect: =Select(Parent)
+                        PaddingBottom: =0
+                        PaddingLeft: =0
+                        PaddingRight: =0
+                        PaddingTop: =0
+                        Size: =16
+                        Text: =Text(ThisItem.MetrosContratados_m, "#,##0.00", "pt-BR") & " metros lineares"
+                        Width: =Parent.TemplateWidth - 36
+                        X: =18
+                        Y: =80
+                  - lblContratoPeriodo:
+                      Control: Label@2.5.1
+                      Properties:
+                        BorderColor: =RGBA(0, 0, 0, 1)
+                        Color: =RGBA(91, 111, 128, 1)
+                        DisabledColor: =RGBA(186, 186, 186, 1)
+                        Font: =Font.'Segoe UI'
+                        Height: =24
+                        OnSelect: =Select(Parent)
+                        PaddingBottom: =0
+                        PaddingLeft: =0
+                        PaddingRight: =0
+                        PaddingTop: =0
+                        Size: =11
+                        Text: =Text(ThisItem.DataInicio, "dd/mm/yyyy", "pt-BR") & " a " & Text(ThisItem.DataFim, "dd/mm/yyyy", "pt-BR") & "  ·  " & Text(ThisItem.PrazoMeses, "0") & " meses"
+                        Width: =Parent.TemplateWidth - 36
+                        X: =18
+                        Y: =112
+                  - btnAbrirContrato:
+                      Control: Classic/Button@2.2.0
+                      Properties:
+                        BorderColor: =RGBA(0, 94, 158, 1)
+                        BorderThickness: =0
+                        Color: =RGBA(0, 94, 158, 1)
+                        DisabledBorderColor: =ColorFade(Self.BorderColor, 70%)
+                        DisabledColor: =RGBA(91, 111, 128, 1)
+                        DisabledFill: =RGBA(230, 235, 239, 1)
+                        Fill: =RGBA(235, 245, 251, 1)
+                        Font: =Font.'Segoe UI'
+                        HoverBorderColor: =ColorFade(Self.BorderColor, 20%)
+                        HoverColor: =RGBA(0, 94, 158, 1)
+                        HoverFill: =RGBA(220, 238, 249, 1)
+                        OnSelect: =Select(Parent)
+                        PressedBorderColor: =Self.Fill
+                        PressedColor: =RGBA(255, 255, 255, 1)
+                        PressedFill: =RGBA(0, 69, 120, 1)
+                        RadiusBottomLeft: =6
+                        RadiusBottomRight: =6
+                        RadiusTopLeft: =6
+                        RadiusTopRight: =6
+                        Size: =13
+                        Text: ="Abrir contrato  →"
+                        Width: =Parent.TemplateWidth - 36
+                        X: =18
+                        Y: =146
+            - lblContratosVazio:
+                Control: Label@2.5.1
+                Properties:
+                  BorderColor: =RGBA(0, 0, 0, 1)
+                  Color: =RGBA(91, 111, 128, 1)
+                  DisabledColor: =RGBA(186, 186, 186, 1)
+                  Font: =Font.'Segoe UI'
+                  Height: =56
+                  LayoutMinWidth: =0
+                  PaddingBottom: =0
+                  PaddingLeft: =0
+                  PaddingRight: =0
+                  PaddingTop: =0
+                  Text: ="Nenhum contrato encontrado. Toque em Novo contrato para começar."
+                  Visible: =IsEmpty(galContratos.AllItems)
+                  Width: =Parent.Width

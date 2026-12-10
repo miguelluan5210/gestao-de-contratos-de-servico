@@ -1,0 +1,1159 @@
+# ************************************************************************************************
+# Warning: YAML source code for Canvas Apps should only be used to review changes made within Power Apps Studio and for minor edits (Preview).
+# Use the maker portal to create and edit your Power Apps.
+# 
+# The schema file for Canvas Apps is available at https://go.microsoft.com/fwlink/?linkid=2304907
+# 
+# For more information, visit https://go.microsoft.com/fwlink/?linkid=2292623
+# ************************************************************************************************
+Screens:
+  scrNovoContrato:
+    Properties:
+      Fill: =RGBA(245, 248, 250, 1)
+      LoadingSpinnerColor: =RGBA(0, 51, 102, 1)
+    Children:
+      - cntNovoContrato:
+          Control: GroupContainer@1.5.0
+          Variant: AutoLayout
+          Properties:
+            DropShadow: =DropShadow.None
+            Fill: =RGBA(0,0,0,0)
+            Height: =Parent.Height
+            LayoutAlignItems: =LayoutAlignItems.Stretch
+            LayoutDirection: =LayoutDirection.Vertical
+            LayoutGap: =8
+            PaddingBottom: =12
+            PaddingLeft: =If(Parent.Width < 600, 10, 20)
+            PaddingRight: =If(Parent.Width < 600, 10, 20)
+            PaddingTop: =12
+            RadiusBottomLeft: =0
+            RadiusBottomRight: =0
+            RadiusTopLeft: =0
+            RadiusTopRight: =0
+            Width: =Min(Parent.Width, 960)
+            X: =Max(0, (Parent.Width - 960) / 2)
+          Children:
+            - cntNovoHeader:
+                Control: GroupContainer@1.5.0
+                Variant: AutoLayout
+                Properties:
+                  DropShadow: =DropShadow.None
+                  Fill: =RGBA(0, 94, 158, 1)
+                  FillPortions: =0
+                  Height: =64
+                  LayoutAlignItems: =LayoutAlignItems.Stretch
+                  LayoutDirection: =LayoutDirection.Horizontal
+                  LayoutGap: =8
+                  LayoutMinHeight: =0
+                  LayoutMinWidth: =0
+                  PaddingBottom: =10
+                  PaddingLeft: =16
+                  PaddingRight: =10
+                  PaddingTop: =10
+                  RadiusBottomLeft: =0
+                  RadiusBottomRight: =0
+                  RadiusTopLeft: =0
+                  RadiusTopRight: =0
+                  Width: =Parent.Width
+                Children:
+                  - lblNovoContratoTitulo:
+                      Control: Label@2.5.1
+                      Properties:
+                        BorderColor: =RGBA(0, 0, 0, 1)
+                        Color: =RGBA(255, 255, 255, 1)
+                        DisabledColor: =RGBA(186, 186, 186, 1)
+                        FillPortions: =1
+                        Font: =Font.'Segoe UI'
+                        FontWeight: =FontWeight.Semibold
+                        Height: =44
+                        LayoutMinWidth: =0
+                        PaddingBottom: =0
+                        PaddingLeft: =0
+                        PaddingRight: =0
+                        PaddingTop: =0
+                        Size: =22
+                        Text: =If(varEditandoContrato, "Editar contrato", "Novo contrato")
+                        Width: =Parent.Width
+                  - btnVoltarNovoContrato:
+                      Control: Classic/Button@2.2.0
+                      Properties:
+                        BorderColor: =RGBA(0, 94, 158, 1)
+                        BorderThickness: =0
+                        Color: =RGBA(255, 255, 255, 1)
+                        DisabledBorderColor: =ColorFade(Self.BorderColor, 70%)
+                        DisabledColor: =RGBA(91, 111, 128, 1)
+                        DisabledFill: =RGBA(230, 235, 239, 1)
+                        DisplayMode: =If(varSalvandoContrato, DisplayMode.Disabled, DisplayMode.Edit)
+                        Fill: =RGBA(0,77,130,1)
+                        Font: =Font.'Segoe UI'
+                        Height: =44
+                        HoverBorderColor: =ColorFade(Self.BorderColor, 20%)
+                        HoverColor: =RGBA(255, 255, 255, 1)
+                        HoverFill: =RGBA(0, 77, 130, 1)
+                        LayoutMinHeight: =44
+                        LayoutMinWidth: =0
+                        OnSelect: =If(frmContrato.Unsaved, Set(varContratoDescartar, true), ResetForm(frmContrato); ViewForm(frmContrato); Navigate(scrContratos, ScreenTransition.None))
+                        PressedBorderColor: =Self.Fill
+                        PressedColor: =RGBA(255, 255, 255, 1)
+                        PressedFill: =RGBA(0, 69, 120, 1)
+                        RadiusBottomLeft: =6
+                        RadiusBottomRight: =6
+                        RadiusTopLeft: =6
+                        RadiusTopRight: =6
+                        Size: =13
+                        Text: ="Voltar"
+                        Width: =84
+            - lblNovoContratoAjuda:
+                Control: Label@2.5.1
+                Properties:
+                  BorderColor: =RGBA(0, 0, 0, 1)
+                  Color: =RGBA(91, 111, 128, 1)
+                  DisabledColor: =RGBA(186, 186, 186, 1)
+                  Font: =Font.'Segoe UI'
+                  LayoutMinWidth: =0
+                  PaddingBottom: =0
+                  PaddingLeft: =0
+                  PaddingRight: =0
+                  PaddingTop: =0
+                  Size: =12
+                  Text: ="Preencha os quatro campos. O cálculo e o término são automáticos."
+                  Width: =Parent.Width
+            - lblErroContrato:
+                Control: Label@2.5.1
+                Properties:
+                  BorderColor: =RGBA(0, 0, 0, 1)
+                  Color: =RGBA(168,30,40,1)
+                  DisabledColor: =RGBA(186, 186, 186, 1)
+                  Font: =Font.'Segoe UI'
+                  Height: =62
+                  LayoutMinWidth: =0
+                  PaddingBottom: =0
+                  PaddingLeft: =0
+                  PaddingRight: =0
+                  PaddingTop: =0
+                  Size: =12
+                  Text: =varErroContrato
+                  Visible: =!IsBlank(varErroContrato)
+                  Width: =Parent.Width
+            - frmContrato:
+                Control: Form@2.4.4
+                Variant: Classic
+                Layout: Vertical
+                Properties:
+                  AcceptsFocus: =
+                  BorderColor: =RGBA(0, 0, 0, 1)
+                  DataSource: =[@lstContratos]
+                  DefaultMode: =If(varEditandoContrato, FormMode.Edit, FormMode.New)
+                  Fill: =RGBA(255, 255, 255, 1)
+                  Item: =varContrato
+                  LayoutMinHeight: =150
+                  LayoutMinWidth: =0
+                  NumberOfColumns: =If(Self.Width < 660, 1, 2)
+                  OnFailure: =Set(varSalvandoContrato, false); Set(varErroContrato, "Não foi possível salvar o contrato. " & Coalesce(Self.Error, "Confira os campos e tente novamente.")); Notify(varErroContrato, NotificationType.Error)
+                  OnSuccess: =Set(varSalvandoContrato, false); Set(varContrato, Self.LastSubmit); Set(varContratoId, Self.LastSubmit.ID); Set(varSala, Self.LastSubmit.Sala.Value); Set(varErroContrato, ""); ViewForm(frmContrato); Notify("Contrato salvo.", NotificationType.Success); Navigate(MainScreen1, ScreenTransition.None)
+                  Width: =Parent.Width
+                Children:
+                  - dcContratoSala:
+                      Control: TypedDataCard@1.0.7
+                      Variant: ClassicTextualEdit
+                      Properties:
+                        BorderColor: =RGBA(0, 0, 0, 1)
+                        BorderStyle: =%BorderStyle.RESERVED%.Solid
+                        DataField: =""
+                        Default: =Blank()
+                        DisplayMode: =If(varSalvandoContrato, DisplayMode.Disabled, Parent.DisplayMode)
+                        DisplayName: ="Sala"
+                        Fill: =RGBA(255, 255, 255, 1)
+                        Height: =153
+                        MaxLength: =DataSourceInfo(%DATACARD_DATASOURCE_NAME.ID%, %DataSourceInfo.RESERVED%.MaxLength, '%DATACARD_FIELD_NAME.ID%')
+                        Required: =false
+                        Update: =Blank()
+                        Width: =Parent.Width
+                        X: =0
+                        Y: =0
+                      Children:
+                        - lblNovaSala:
+                            Control: Label@2.5.1
+                            Properties:
+                              BorderColor: =RGBA(0, 0, 0, 1)
+                              Color: =RGBA(26, 53, 72, 1)
+                              DisabledColor: =RGBA(186, 186, 186, 1)
+                              Font: =Font.'Segoe UI'
+                              FontWeight: =FontWeight.Semibold
+                              Height: =24
+                              PaddingBottom: =0
+                              PaddingLeft: =0
+                              PaddingRight: =0
+                              PaddingTop: =0
+                              Size: =12
+                              Text: ="Sala *"
+                              Width: =Parent.Width - 32
+                              X: =16
+                              Y: =5
+                        - galSalasContrato:
+                            Control: Gallery@2.15.0
+                            Variant: BrowseLayout_Vertical_ThreeTextVariant_ver5.0
+                            Properties:
+                              AccessibleLabel: ="Sala do contrato"
+                              BorderColor: =RGBA(0, 0, 0, 1)
+                              DelayItemLoading: =false
+                              DisplayMode: =If(varEditandoContrato && !IsEmpty(colLancamentosContrato) || varSalvandoContrato, DisplayMode.Disabled, DisplayMode.Edit)
+                              Height: =If(Parent.Width < 660, 150, 100)
+                              Items: =Choices([@lstContratos].Sala)
+                              LoadingSpinner: =LoadingSpinner.None
+                              OnSelect: =Set(varNovaSala, ThisItem.Value)
+                              ShowScrollbar: =false
+                              TabIndex: =0
+                              TemplateFill: =RGBA(0,0,0,0)
+                              TemplatePadding: =4
+                              TemplateSize: =48
+                              Width: =Parent.Width - 24
+                              WrapCount: =If(Self.Width < 450, 3, 4)
+                              X: =12
+                              Y: =34
+                            Children:
+                              - btnSalaContrato:
+                                  Control: Classic/Button@2.2.0
+                                  Properties:
+                                    BorderColor: =RGBA(0, 94, 158, 1)
+                                    BorderThickness: =0
+                                    Color: =If(varNovaSala = ThisItem.Value, RGBA(255, 255, 255, 1), RGBA(0, 94, 158, 1))
+                                    DisabledBorderColor: =ColorFade(Self.BorderColor, 70%)
+                                    DisabledColor: =RGBA(91, 111, 128, 1)
+                                    DisabledFill: =RGBA(230, 235, 239, 1)
+                                    DisplayMode: =Parent.DisplayMode
+                                    Fill: =If(varNovaSala = ThisItem.Value, RGBA(0, 94, 158, 1), RGBA(235, 245, 251, 1))
+                                    Font: =Font.'Segoe UI'
+                                    HoverBorderColor: =ColorFade(Self.BorderColor, 20%)
+                                    HoverColor: =RGBA(0, 94, 158, 1)
+                                    HoverFill: =RGBA(235, 245, 251, 1)
+                                    OnSelect: =Select(Parent)
+                                    PressedBorderColor: =Self.Fill
+                                    PressedColor: =RGBA(255, 255, 255, 1)
+                                    PressedFill: =RGBA(0, 69, 120, 1)
+                                    RadiusBottomLeft: =6
+                                    RadiusBottomRight: =6
+                                    RadiusTopLeft: =6
+                                    RadiusTopRight: =6
+                                    Size: =13
+                                    Text: =ThisItem.Value
+                                    Width: =Parent.TemplateWidth
+                  - dcContratoMetros:
+                      Control: TypedDataCard@1.0.7
+                      Variant: ClassicTextualEdit
+                      Properties:
+                        BorderColor: =RGBA(0, 0, 0, 1)
+                        BorderStyle: =%BorderStyle.RESERVED%.Solid
+                        DataField: =""
+                        Default: =ThisItem.MetrosContratados_m
+                        DisplayMode: =If(varSalvandoContrato, DisplayMode.Disabled, Parent.DisplayMode)
+                        DisplayName: ="Total de metros lineares"
+                        Fill: =RGBA(255, 255, 255, 1)
+                        Height: =106
+                        MaxLength: =DataSourceInfo(%DATACARD_DATASOURCE_NAME.ID%, %DataSourceInfo.RESERVED%.MaxLength, '%DATACARD_FIELD_NAME.ID%')
+                        Required: =true
+                        Update: |-
+                          =If(
+                              IsBlank(Trim(txtContratoMetros.Text)),
+                              Blank(),
+                              Value(
+                                  Trim(txtContratoMetros.Text),
+                                  "pt-BR"
+                              )
+                          )
+                        Width: =Parent.Width
+                        X: =1
+                        Y: =0
+                      Children:
+                        - lblNovoMetros:
+                            Control: Label@2.5.1
+                            Properties:
+                              BorderColor: =RGBA(0, 0, 0, 1)
+                              Color: =RGBA(26, 53, 72, 1)
+                              DisabledColor: =RGBA(186, 186, 186, 1)
+                              Font: =Font.'Segoe UI'
+                              FontWeight: =FontWeight.Semibold
+                              Height: =24
+                              PaddingBottom: =0
+                              PaddingLeft: =0
+                              PaddingRight: =0
+                              PaddingTop: =0
+                              Size: =12
+                              Text: ="Total de metros lineares *"
+                              Width: =Parent.Width - 32
+                              X: =16
+                              Y: =5
+                        - txtContratoMetros:
+                            Control: Classic/TextInput@2.3.2
+                            Properties:
+                              AccessibleLabel: |-
+                                ="Ex.: 2250,40"
+                              BorderColor: =RGBA(215, 225, 233, 1)
+                              BorderThickness: =1
+                              Color: =RGBA(26, 53, 72, 1)
+                              Default: =If(IsBlank(Parent.Default), "", Text(Parent.Default, "0.00", "pt-BR"))
+                              DisabledBorderColor: =RGBA(0, 0, 0, 0)
+                              DisabledColor: =RGBA(161, 159, 157, 1)
+                              DisabledFill: =RGBA(242, 242, 241, 0)
+                              DisplayMode: =If(varEditandoContrato && !IsEmpty(colLancamentosContrato), DisplayMode.View, Parent.DisplayMode)
+                              FocusedBorderColor: =RGBA(0, 94, 158, 1)
+                              FocusedBorderThickness: =2
+                              Font: =Font.'Segoe UI'
+                              Height: =44
+                              HintText: |-
+                                ="Ex.: 2250,40"
+                              HoverBorderColor: =RGBA(0, 94, 158, 1)
+                              HoverColor: =RGBA(50, 49, 48, 1)
+                              HoverFill: =RGBA(255, 255, 255, 1)
+                              MaxLength: =20
+                              PressedBorderColor: =RGBA(0, 120, 212, 1)
+                              PressedColor: =RGBA(50, 49, 48, 1)
+                              PressedFill: =RGBA(255, 255, 255, 1)
+                              RadiusBottomLeft: =6
+                              RadiusBottomRight: =6
+                              RadiusTopLeft: =6
+                              RadiusTopRight: =6
+                              Size: =14
+                              Tooltip: ="Forno inicial"
+                              VirtualKeyboardMode: =VirtualKeyboardMode.Numeric
+                              Width: =Parent.Width - 32
+                              X: =16
+                              Y: =34
+                  - dcContratoInicio:
+                      Control: TypedDataCard@1.0.7
+                      Variant: ClassicTextualEdit
+                      Properties:
+                        BorderColor: =RGBA(0, 0, 0, 1)
+                        BorderStyle: =%BorderStyle.RESERVED%.Solid
+                        DataField: ="DataInicio"
+                        Default: =If(frmContrato.Mode = FormMode.New, Today(), ThisItem.DataInicio)
+                        DisplayMode: =If(varSalvandoContrato, DisplayMode.Disabled, Parent.DisplayMode)
+                        DisplayName: ="Data de início"
+                        Fill: =RGBA(255, 255, 255, 1)
+                        Height: =106
+                        MaxLength: =DataSourceInfo(%DATACARD_DATASOURCE_NAME.ID%, %DataSourceInfo.RESERVED%.MaxLength, '%DATACARD_FIELD_NAME.ID%')
+                        Required: =true
+                        Update: =IfError(Text(DateValue(Trim(txtContratoInicio.Text), "pt-BR"), DateTimeFormat.UTC), Blank())
+                        Width: =Parent.Width
+                        X: =0
+                        Y: =1
+                      Children:
+                        - lblNovaData:
+                            Control: Label@2.5.1
+                            Properties:
+                              BorderColor: =RGBA(0, 0, 0, 1)
+                              Color: =RGBA(26, 53, 72, 1)
+                              DisabledColor: =RGBA(186, 186, 186, 1)
+                              Font: =Font.'Segoe UI'
+                              FontWeight: =FontWeight.Semibold
+                              Height: =24
+                              PaddingBottom: =0
+                              PaddingLeft: =0
+                              PaddingRight: =0
+                              PaddingTop: =0
+                              Size: =12
+                              Text: ="Data de início *"
+                              Width: =Parent.Width - 32
+                              X: =16
+                              Y: =5
+                        - txtContratoInicio:
+                            Control: Classic/TextInput@2.3.2
+                            Properties:
+                              AccessibleLabel: ="dd/mm/aaaa"
+                              BorderColor: =RGBA(215, 225, 233, 1)
+                              BorderThickness: =1
+                              Color: =RGBA(26, 53, 72, 1)
+                              Default: =Text(Parent.Default, "dd/mm/yyyy", "pt-BR")
+                              DisabledBorderColor: =RGBA(0, 0, 0, 0)
+                              DisabledColor: =RGBA(161, 159, 157, 1)
+                              DisabledFill: =RGBA(242, 242, 241, 0)
+                              DisplayMode: =Parent.DisplayMode
+                              FocusedBorderColor: =RGBA(0, 94, 158, 1)
+                              FocusedBorderThickness: =2
+                              Font: =Font.'Segoe UI'
+                              Height: =44
+                              HintText: ="dd/mm/aaaa"
+                              HoverBorderColor: =RGBA(0, 94, 158, 1)
+                              HoverColor: =RGBA(50, 49, 48, 1)
+                              HoverFill: =RGBA(255, 255, 255, 1)
+                              MaxLength: =10
+                              PressedBorderColor: =RGBA(0, 120, 212, 1)
+                              PressedColor: =RGBA(50, 49, 48, 1)
+                              PressedFill: =RGBA(255, 255, 255, 1)
+                              RadiusBottomLeft: =6
+                              RadiusBottomRight: =6
+                              RadiusTopLeft: =6
+                              RadiusTopRight: =6
+                              Size: =14
+                              Tooltip: ="Forno inicial"
+                              VirtualKeyboardMode: =VirtualKeyboardMode.Text
+                              Width: =Parent.Width - 32
+                              X: =16
+                              Y: =34
+                  - dcContratoMeses:
+                      Control: TypedDataCard@1.0.7
+                      Variant: ClassicTextualEdit
+                      Properties:
+                        BorderColor: =RGBA(0, 0, 0, 1)
+                        BorderStyle: =%BorderStyle.RESERVED%.Solid
+                        DataField: ="PrazoMeses"
+                        Default: =If(frmContrato.Mode = FormMode.New, 18, ThisItem.PrazoMeses)
+                        DisplayMode: =If(varSalvandoContrato, DisplayMode.Disabled, Parent.DisplayMode)
+                        DisplayName: ="Duração em meses"
+                        Fill: =RGBA(255, 255, 255, 1)
+                        Height: =106
+                        MaxLength: =DataSourceInfo(%DATACARD_DATASOURCE_NAME.ID%, %DataSourceInfo.RESERVED%.MaxLength, '%DATACARD_FIELD_NAME.ID%')
+                        Required: =true
+                        Update: =IfError(Value(Trim(txtContratoMeses.Text), "pt-BR"), Blank())
+                        Width: =Parent.Width
+                        X: =1
+                        Y: =1
+                      Children:
+                        - lblNovosMeses:
+                            Control: Label@2.5.1
+                            Properties:
+                              BorderColor: =RGBA(0, 0, 0, 1)
+                              Color: =RGBA(26, 53, 72, 1)
+                              DisabledColor: =RGBA(186, 186, 186, 1)
+                              Font: =Font.'Segoe UI'
+                              FontWeight: =FontWeight.Semibold
+                              Height: =24
+                              PaddingBottom: =0
+                              PaddingLeft: =0
+                              PaddingRight: =0
+                              PaddingTop: =0
+                              Size: =12
+                              Text: ="Duração em meses *"
+                              Width: =Parent.Width - 32
+                              X: =16
+                              Y: =5
+                        - txtContratoMeses:
+                            Control: Classic/TextInput@2.3.2
+                            Properties:
+                              AccessibleLabel: |-
+                                ="Ex.: 18"
+                              BorderColor: =RGBA(215, 225, 233, 1)
+                              BorderThickness: =1
+                              Color: =RGBA(26, 53, 72, 1)
+                              Default: =Text(Parent.Default, "0")
+                              DisabledBorderColor: =RGBA(0, 0, 0, 0)
+                              DisabledColor: =RGBA(161, 159, 157, 1)
+                              DisabledFill: =RGBA(242, 242, 241, 0)
+                              DisplayMode: =Parent.DisplayMode
+                              FocusedBorderColor: =RGBA(0, 94, 158, 1)
+                              FocusedBorderThickness: =2
+                              Font: =Font.'Segoe UI'
+                              Format: =TextFormat.Number
+                              Height: =44
+                              HintText: |-
+                                ="Ex.: 18"
+                              HoverBorderColor: =RGBA(0, 94, 158, 1)
+                              HoverColor: =RGBA(50, 49, 48, 1)
+                              HoverFill: =RGBA(255, 255, 255, 1)
+                              MaxLength: =3
+                              PressedBorderColor: =RGBA(0, 120, 212, 1)
+                              PressedColor: =RGBA(50, 49, 48, 1)
+                              PressedFill: =RGBA(255, 255, 255, 1)
+                              RadiusBottomLeft: =6
+                              RadiusBottomRight: =6
+                              RadiusTopLeft: =6
+                              RadiusTopRight: =6
+                              Size: =14
+                              Tooltip: ="Forno inicial"
+                              VirtualKeyboardMode: =VirtualKeyboardMode.Numeric
+                              Width: =Parent.Width - 32
+                              X: =16
+                              Y: =34
+                  - dcContratoResumo:
+                      Control: TypedDataCard@1.0.7
+                      Variant: ClassicTextualEdit
+                      Properties:
+                        BorderColor: =RGBA(0, 0, 0, 1)
+                        BorderStyle: =%BorderStyle.RESERVED%.Solid
+                        DataField: =""
+                        Default: =Blank()
+                        DisplayMode: =If(varSalvandoContrato, DisplayMode.Disabled, Parent.DisplayMode)
+                        DisplayName: =""
+                        Fill: =RGBA(235, 245, 251, 1)
+                        Height: =112
+                        MaxLength: =DataSourceInfo(%DATACARD_DATASOURCE_NAME.ID%, %DataSourceInfo.RESERVED%.MaxLength, '%DATACARD_FIELD_NAME.ID%')
+                        Required: =false
+                        Update: =Blank()
+                        Width: =Parent.Width
+                        X: =0
+                        Y: =2
+                      Children:
+                        - lblNovoResumo:
+                            Control: Label@2.5.1
+                            Properties:
+                              BorderColor: =RGBA(0, 0, 0, 1)
+                              Color: =RGBA(0, 94, 158, 1)
+                              DisabledColor: =RGBA(186, 186, 186, 1)
+                              Font: =Font.'Segoe UI'
+                              Height: =90
+                              PaddingBottom: =0
+                              PaddingLeft: =0
+                              PaddingRight: =0
+                              PaddingTop: =0
+                              Size: =12
+                              Text: |-
+                                =If(IsBlank(varNovaSala), "Selecione uma sala.",
+                                    Text(Sum(Filter(colFaixasLanternim, Sala = varNovaSala || (varNovaSala = "S05" && (Sala = "S05A" || Sala = "S05B"))), Fim - Inicio + 1), "0") & " fornos na sala" &
+                                    If(!IsBlank(IfError(DateAdd(DateValue(Trim(txtContratoInicio.Text), "pt-BR"), Value(Trim(txtContratoMeses.Text), "pt-BR"), TimeUnit.Months), Blank())), Char(10) & "Término: " & Text(IfError(DateAdd(DateValue(Trim(txtContratoInicio.Text), "pt-BR"), Value(Trim(txtContratoMeses.Text), "pt-BR"), TimeUnit.Months), Blank()), "dd/mm/yyyy", "pt-BR"), "") &
+                                    If(varEditandoContrato && !IsEmpty(colLancamentosContrato), Char(10) & "A sala e a metragem ficam protegidas porque este contrato já possui lançamentos.", ""))
+                              Width: =Parent.Width - 32
+                              X: =16
+                              Y: =8
+                  - dcContratoTitulo:
+                      Control: TypedDataCard@1.0.7
+                      Variant: ClassicTextualEdit
+                      Properties:
+                        BorderColor: =RGBA(0, 0, 0, 1)
+                        BorderStyle: =%BorderStyle.RESERVED%.Solid
+                        DataField: ="Title"
+                        Default: =ThisItem.Título
+                        DisplayMode: =If(varSalvandoContrato, DisplayMode.Disabled, Parent.DisplayMode)
+                        DisplayName: ="Título"
+                        Height: =0
+                        MaxLength: =DataSourceInfo(%DATACARD_DATASOURCE_NAME.ID%, %DataSourceInfo.RESERVED%.MaxLength, '%DATACARD_FIELD_NAME.ID%')
+                        Required: =true
+                        Update: =varNovaSala & " | " & Text(IfError(DateValue(Trim(txtContratoInicio.Text), "pt-BR"), Blank()), "dd/mm/yyyy", "pt-BR") & " | " & Trim(txtContratoMeses.Text) & " meses"
+                        Visible: =false
+                        Width: =0
+                        X: =1
+                        Y: =2
+                  - StatusContrato_DataCard:
+                      Control: TypedDataCard@1.0.7
+                      Variant: ClassicComboBoxEdit
+                      Properties:
+                        BorderColor: =RGBA(245, 245, 245, 1)
+                        DataField: ="StatusContrato"
+                        Default: =ThisItem.StatusContrato
+                        DisplayName: =DataSourceInfo([@lstContratos],DataSourceInfo.DisplayName,StatusContrato)
+                        Required: =false
+                        Update: |-
+                          =If(
+                              varEditandoContrato,
+                              ThisItem.StatusContrato,
+                              LookUp(
+                                  Choices([@lstContratos].StatusContrato),
+                                  Lower(Value) = "em andamento"
+                              )
+                          )
+                        Visible: =false
+                        Width: =0
+                        X: =0
+                        Y: =3
+                      Children:
+                        - DataCardKey1:
+                            Control: Label@2.5.1
+                            MetadataKey: FieldName
+                            Properties:
+                              AutoHeight: =true
+                              BorderColor: =RGBA(0, 0, 0, 0)
+                              BorderStyle: =BorderStyle.None
+                              BorderThickness: =2
+                              Color: =RGBA(50, 49, 48, 1)
+                              DisabledBorderColor: =RGBA(0, 0, 0, 0)
+                              DisabledColor: =RGBA(161, 159, 157, 1)
+                              FocusedBorderThickness: =4
+                              Font: =Font.'Segoe UI'
+                              FontWeight: =FontWeight.Semibold
+                              Height: =34
+                              PaddingLeft: =0
+                              Text: =Parent.DisplayName
+                              Width: =Parent.Width - 60
+                              Wrap: =false
+                              X: =30
+                              Y: =10
+                        - DataCardValue1:
+                            Control: Classic/ComboBox@2.4.0
+                            MetadataKey: FieldValue
+                            Properties:
+                              BorderColor: =If(IsBlank(Parent.Error), Parent.BorderColor, Color.Red)
+                              ChevronBackground: =RGBA(245, 245, 245, 1)
+                              ChevronDisabledBackground: =RGBA(242, 242, 241, 0)
+                              ChevronDisabledFill: =RGBA(161, 159, 157, 1)
+                              ChevronFill: =RGBA(50, 49, 48, 1)
+                              ChevronHoverBackground: =RGBA(245, 245, 245, 1)
+                              ChevronHoverFill: =RGBA(50, 49, 48, 1)
+                              Color: =RGBA(50, 49, 48, 1)
+                              DefaultSelectedItems: =Parent.Default
+                              DisabledBorderColor: =RGBA(0, 0, 0, 0)
+                              DisabledColor: =RGBA(161, 159, 157, 1)
+                              DisabledFill: =RGBA(242, 242, 241, 0)
+                              DisplayMode: =Parent.DisplayMode
+                              Fill: =RGBA(245, 245, 245, 1)
+                              Font: =Font.'Segoe UI'
+                              HoverBorderColor: =RGBA(16, 110, 190, 1)
+                              HoverColor: =RGBA(50, 49, 48, 1)
+                              HoverFill: =RGBA(245, 245, 245, 1)
+                              Items: =Choices([@lstContratos].StatusContrato)
+                              PaddingLeft: =If(Self.DisplayMode = DisplayMode.Edit, 5, 0)
+                              PressedBorderColor: =RGBA(16, 110, 190, 1)
+                              PressedColor: =RGBA(255, 255, 255, 1)
+                              PressedFill: =RGBA(0, 120, 212, 1)
+                              SelectMultiple: =false
+                              SelectionColor: =RGBA(255, 255, 255, 1)
+                              SelectionFill: =RGBA(0, 120, 212, 1)
+                              Tooltip: =Parent.DisplayName
+                              Width: =Parent.Width - 60
+                              X: =30
+                              Y: =DataCardKey1.Y + DataCardKey1.Height + 5
+                        - ErrorMessage1:
+                            Control: Label@2.5.1
+                            MetadataKey: ErrorMessage
+                            Properties:
+                              AutoHeight: =true
+                              BorderColor: =RGBA(0, 0, 0, 0)
+                              BorderStyle: =BorderStyle.None
+                              BorderThickness: =2
+                              Color: =RGBA(168, 0, 0, 1)
+                              DisabledBorderColor: =RGBA(0, 0, 0, 0)
+                              DisabledColor: =RGBA(168, 0, 0, 1)
+                              FocusedBorderThickness: =4
+                              Font: =Font.'Segoe UI'
+                              FontWeight: =FontWeight.Semibold
+                              Height: =10
+                              Live: =Live.Assertive
+                              PaddingBottom: =0
+                              PaddingLeft: =0
+                              PaddingRight: =0
+                              PaddingTop: =0
+                              Text: =Parent.Error
+                              Visible: =Parent.DisplayMode=DisplayMode.Edit
+                              Width: =Parent.Width - 60
+                              X: =30
+                              Y: =DataCardValue1.Y + DataCardValue1.Height
+                        - StarVisible1:
+                            Control: Label@2.5.1
+                            MetadataKey: FieldRequired
+                            Properties:
+                              Align: =Align.Center
+                              BorderColor: =RGBA(0, 0, 0, 0)
+                              BorderStyle: =BorderStyle.None
+                              BorderThickness: =2
+                              Color: =RGBA(50, 49, 48, 1)
+                              DisabledBorderColor: =RGBA(0, 0, 0, 0)
+                              DisabledColor: =RGBA(161, 159, 157, 1)
+                              FocusedBorderThickness: =4
+                              Font: =Font.'Segoe UI'
+                              FontWeight: =FontWeight.Semibold
+                              Height: =DataCardKey1.Height
+                              PaddingLeft: =0
+                              Text: ="*"
+                              Visible: =And(Parent.Required, Parent.DisplayMode=DisplayMode.Edit)
+                              Width: =30
+                              Wrap: =false
+                              Y: =DataCardKey1.Y
+                  - dcContratoFim:
+                      Control: TypedDataCard@1.0.7
+                      Variant: ClassicTextualEdit
+                      Properties:
+                        BorderColor: =RGBA(0, 0, 0, 1)
+                        BorderStyle: =%BorderStyle.RESERVED%.Solid
+                        DataField: ="DataFim"
+                        Default: =ThisItem.DataFim
+                        DisplayMode: =If(varSalvandoContrato, DisplayMode.Disabled, Parent.DisplayMode)
+                        DisplayName: ="Data de término"
+                        Height: =0
+                        MaxLength: =DataSourceInfo(%DATACARD_DATASOURCE_NAME.ID%, %DataSourceInfo.RESERVED%.MaxLength, '%DATACARD_FIELD_NAME.ID%')
+                        Required: =true
+                        Update: =IfError(Text(IfError(DateAdd(DateValue(Trim(txtContratoInicio.Text), "pt-BR"), Value(Trim(txtContratoMeses.Text), "pt-BR"), TimeUnit.Months), Blank()), DateTimeFormat.UTC), Blank())
+                        Visible: =false
+                        Width: =0
+                        X: =1
+                        Y: =3
+                  - Sala_DataCard2:
+                      Control: TypedDataCard@1.0.7
+                      Variant: ClassicComboBoxEdit
+                      Properties:
+                        BorderColor: =RGBA(245, 245, 245, 1)
+                        DataField: ="Sala"
+                        Default: =ThisItem.Sala
+                        DisplayName: =DataSourceInfo([@lstContratos],DataSourceInfo.DisplayName,Sala)
+                        Required: =false
+                        Update: |-
+                          =LookUp(
+                              Choices([@lstContratos].Sala),
+                              Value = varNovaSala
+                          )
+                        Visible: =false
+                        Width: =0
+                        X: =0
+                        Y: =4
+                      Children:
+                        - DataCardKey2:
+                            Control: Label@2.5.1
+                            MetadataKey: FieldName
+                            Properties:
+                              AutoHeight: =true
+                              BorderColor: =RGBA(0, 0, 0, 0)
+                              BorderStyle: =BorderStyle.None
+                              BorderThickness: =2
+                              Color: =RGBA(50, 49, 48, 1)
+                              DisabledBorderColor: =RGBA(0, 0, 0, 0)
+                              DisabledColor: =RGBA(161, 159, 157, 1)
+                              FocusedBorderThickness: =4
+                              Font: =Font.'Segoe UI'
+                              FontWeight: =FontWeight.Semibold
+                              Height: =34
+                              PaddingLeft: =0
+                              Text: =Parent.DisplayName
+                              Width: =Parent.Width - 60
+                              Wrap: =false
+                              X: =30
+                              Y: =10
+                        - DataCardValue2:
+                            Control: Classic/ComboBox@2.4.0
+                            MetadataKey: FieldValue
+                            Properties:
+                              BorderColor: =If(IsBlank(Parent.Error), Parent.BorderColor, Color.Red)
+                              ChevronBackground: =RGBA(245, 245, 245, 1)
+                              ChevronDisabledBackground: =RGBA(242, 242, 241, 0)
+                              ChevronDisabledFill: =RGBA(161, 159, 157, 1)
+                              ChevronFill: =RGBA(50, 49, 48, 1)
+                              ChevronHoverBackground: =RGBA(245, 245, 245, 1)
+                              ChevronHoverFill: =RGBA(50, 49, 48, 1)
+                              Color: =RGBA(50, 49, 48, 1)
+                              DefaultSelectedItems: =Parent.Default
+                              DisabledBorderColor: =RGBA(0, 0, 0, 0)
+                              DisabledColor: =RGBA(161, 159, 157, 1)
+                              DisabledFill: =RGBA(242, 242, 241, 0)
+                              DisplayMode: =Parent.DisplayMode
+                              Fill: =RGBA(245, 245, 245, 1)
+                              Font: =Font.'Segoe UI'
+                              HoverBorderColor: =RGBA(16, 110, 190, 1)
+                              HoverColor: =RGBA(50, 49, 48, 1)
+                              HoverFill: =RGBA(245, 245, 245, 1)
+                              Items: =Choices([@lstContratos].Sala)
+                              PaddingLeft: =If(Self.DisplayMode = DisplayMode.Edit, 5, 0)
+                              PressedBorderColor: =RGBA(16, 110, 190, 1)
+                              PressedColor: =RGBA(255, 255, 255, 1)
+                              PressedFill: =RGBA(0, 120, 212, 1)
+                              SelectMultiple: =false
+                              SelectionColor: =RGBA(255, 255, 255, 1)
+                              SelectionFill: =RGBA(0, 120, 212, 1)
+                              Tooltip: =Parent.DisplayName
+                              Width: =Parent.Width - 60
+                              X: =30
+                              Y: =DataCardKey2.Y + DataCardKey2.Height + 5
+                        - ErrorMessage2:
+                            Control: Label@2.5.1
+                            MetadataKey: ErrorMessage
+                            Properties:
+                              AutoHeight: =true
+                              BorderColor: =RGBA(0, 0, 0, 0)
+                              BorderStyle: =BorderStyle.None
+                              BorderThickness: =2
+                              Color: =RGBA(168, 0, 0, 1)
+                              DisabledBorderColor: =RGBA(0, 0, 0, 0)
+                              DisabledColor: =RGBA(168, 0, 0, 1)
+                              FocusedBorderThickness: =4
+                              Font: =Font.'Segoe UI'
+                              FontWeight: =FontWeight.Semibold
+                              Height: =10
+                              Live: =Live.Assertive
+                              PaddingBottom: =0
+                              PaddingLeft: =0
+                              PaddingRight: =0
+                              PaddingTop: =0
+                              Text: =Parent.Error
+                              Visible: =Parent.DisplayMode=DisplayMode.Edit
+                              Width: =Parent.Width - 60
+                              X: =30
+                              Y: =DataCardValue2.Y + DataCardValue2.Height
+                        - StarVisible2:
+                            Control: Label@2.5.1
+                            MetadataKey: FieldRequired
+                            Properties:
+                              Align: =Align.Center
+                              BorderColor: =RGBA(0, 0, 0, 0)
+                              BorderStyle: =BorderStyle.None
+                              BorderThickness: =2
+                              Color: =RGBA(50, 49, 48, 1)
+                              DisabledBorderColor: =RGBA(0, 0, 0, 0)
+                              DisabledColor: =RGBA(161, 159, 157, 1)
+                              FocusedBorderThickness: =4
+                              Font: =Font.'Segoe UI'
+                              FontWeight: =FontWeight.Semibold
+                              Height: =DataCardKey2.Height
+                              PaddingLeft: =0
+                              Text: ="*"
+                              Visible: =And(Parent.Required, Parent.DisplayMode=DisplayMode.Edit)
+                              Width: =30
+                              Wrap: =false
+                              Y: =DataCardKey2.Y
+                  - dcContratoQtd:
+                      Control: TypedDataCard@1.0.7
+                      Variant: ClassicTextualEdit
+                      Properties:
+                        BorderColor: =RGBA(0, 0, 0, 1)
+                        BorderStyle: =%BorderStyle.RESERVED%.Solid
+                        DataField: ="QtdFornosSala"
+                        Default: =ThisItem.QtdFornosSala
+                        DisplayMode: =If(varSalvandoContrato, DisplayMode.Disabled, Parent.DisplayMode)
+                        DisplayName: ="Quantidade de fornos"
+                        Height: =0
+                        MaxLength: =DataSourceInfo(%DATACARD_DATASOURCE_NAME.ID%, %DataSourceInfo.RESERVED%.MaxLength, '%DATACARD_FIELD_NAME.ID%')
+                        Required: =true
+                        Update: =Sum(Filter(colFaixasLanternim, Sala = varNovaSala || (varNovaSala = "S05" && (Sala = "S05A" || Sala = "S05B"))), Fim - Inicio + 1)
+                        Visible: =false
+                        Width: =0
+                        X: =1
+                        Y: =4
+                  - MetrosContratados_m_DataCard1:
+                      Control: TypedDataCard@1.0.7
+                      Variant: ClassicNumberEdit
+                      Properties:
+                        BorderColor: =RGBA(245, 245, 245, 1)
+                        DataField: ="MetrosContratados_m"
+                        Default: =ThisItem.MetrosContratados_m
+                        DisplayName: =DataSourceInfo([@lstContratos],DataSourceInfo.DisplayName,MetrosContratados_m)
+                        Required: =false
+                        Update: |-
+                          =If(
+                              IsBlank(Trim(txtContratoMetros.Text)),
+                              Blank(),
+                              Value(
+                                  Trim(txtContratoMetros.Text),
+                                  "pt-BR"
+                              )
+                          )
+                        Visible: =false
+                        Width: =par
+                        X: =0
+                        Y: =5
+                      Children:
+                        - DataCardKey3:
+                            Control: Label@2.5.1
+                            MetadataKey: FieldName
+                            Properties:
+                              AutoHeight: =true
+                              BorderColor: =RGBA(0, 0, 0, 0)
+                              BorderStyle: =BorderStyle.None
+                              BorderThickness: =2
+                              Color: =RGBA(50, 49, 48, 1)
+                              DisabledBorderColor: =RGBA(0, 0, 0, 0)
+                              DisabledColor: =RGBA(161, 159, 157, 1)
+                              FocusedBorderThickness: =4
+                              Font: =Font.'Segoe UI'
+                              FontWeight: =FontWeight.Semibold
+                              Height: =34
+                              PaddingLeft: =0
+                              Text: =Parent.DisplayName
+                              Width: =Parent.Width - 60
+                              Wrap: =false
+                              X: =30
+                              Y: =10
+                        - DataCardValue3:
+                            Control: Classic/TextInput@2.3.2
+                            MetadataKey: FieldValue
+                            Properties:
+                              BorderColor: =If(IsBlank(Parent.Error), Parent.BorderColor, Color.Red)
+                              Color: =RGBA(50, 49, 48, 1)
+                              Default: =Parent.Default
+                              DelayOutput: =true
+                              DisabledBorderColor: =RGBA(0, 0, 0, 0)
+                              DisabledColor: =RGBA(161, 159, 157, 1)
+                              DisabledFill: =RGBA(242, 242, 241, 0)
+                              DisplayMode: =Parent.DisplayMode
+                              Font: =Font.'Segoe UI'
+                              Format: =TextFormat.Number
+                              HoverBorderColor: =RGBA(16, 110, 190, 1)
+                              HoverColor: =RGBA(50, 49, 48, 1)
+                              HoverFill: =RGBA(255, 255, 255, 1)
+                              PaddingLeft: =5
+                              PressedBorderColor: =RGBA(0, 120, 212, 1)
+                              PressedColor: =RGBA(50, 49, 48, 1)
+                              PressedFill: =RGBA(255, 255, 255, 1)
+                              RadiusBottomLeft: =0
+                              RadiusBottomRight: =0
+                              RadiusTopLeft: =0
+                              RadiusTopRight: =0
+                              Tooltip: =Parent.DisplayName
+                              Width: =Parent.Width - 60
+                              X: =30
+                              Y: =DataCardKey3.Y + DataCardKey3.Height + 5
+                        - ErrorMessage3:
+                            Control: Label@2.5.1
+                            MetadataKey: ErrorMessage
+                            Properties:
+                              AutoHeight: =true
+                              BorderColor: =RGBA(0, 0, 0, 0)
+                              BorderStyle: =BorderStyle.None
+                              BorderThickness: =2
+                              Color: =RGBA(168, 0, 0, 1)
+                              DisabledBorderColor: =RGBA(0, 0, 0, 0)
+                              DisabledColor: =RGBA(168, 0, 0, 1)
+                              FocusedBorderThickness: =4
+                              Font: =Font.'Segoe UI'
+                              FontWeight: =FontWeight.Semibold
+                              Height: =10
+                              Live: =Live.Assertive
+                              PaddingBottom: =0
+                              PaddingLeft: =0
+                              PaddingRight: =0
+                              PaddingTop: =0
+                              Text: =Parent.Error
+                              Visible: =Parent.DisplayMode=DisplayMode.Edit
+                              Width: =Parent.Width - 60
+                              X: =30
+                              Y: =DataCardValue3.Y + DataCardValue3.Height
+                        - StarVisible3:
+                            Control: Label@2.5.1
+                            MetadataKey: FieldRequired
+                            Properties:
+                              Align: =Align.Center
+                              BorderColor: =RGBA(0, 0, 0, 0)
+                              BorderStyle: =BorderStyle.None
+                              BorderThickness: =2
+                              Color: =RGBA(50, 49, 48, 1)
+                              DisabledBorderColor: =RGBA(0, 0, 0, 0)
+                              DisabledColor: =RGBA(161, 159, 157, 1)
+                              FocusedBorderThickness: =4
+                              Font: =Font.'Segoe UI'
+                              FontWeight: =FontWeight.Semibold
+                              Height: =DataCardKey3.Height
+                              PaddingLeft: =0
+                              Text: ="*"
+                              Visible: =And(Parent.Required, Parent.DisplayMode=DisplayMode.Edit)
+                              Width: =30
+                              Wrap: =false
+                              Y: =DataCardKey3.Y
+            - cntSalvarContrato:
+                Control: GroupContainer@1.5.0
+                Variant: AutoLayout
+                Properties:
+                  DropShadow: =DropShadow.None
+                  Fill: =RGBA(255, 255, 255, 1)
+                  FillPortions: =0
+                  Height: =60
+                  LayoutAlignItems: =LayoutAlignItems.Stretch
+                  LayoutDirection: =LayoutDirection.Horizontal
+                  LayoutGap: =8
+                  LayoutJustifyContent: =LayoutJustifyContent.End
+                  LayoutMinHeight: =0
+                  LayoutMinWidth: =0
+                  PaddingBottom: =8
+                  PaddingLeft: =12
+                  PaddingRight: =12
+                  PaddingTop: =8
+                  RadiusBottomLeft: =0
+                  RadiusBottomRight: =0
+                  RadiusTopLeft: =0
+                  RadiusTopRight: =0
+                  Width: =Parent.Width
+                Children:
+                  - btnCancelarContrato:
+                      Control: Classic/Button@2.2.0
+                      Properties:
+                        BorderColor: =RGBA(0, 94, 158, 1)
+                        BorderThickness: =0
+                        Color: =RGBA(0, 94, 158, 1)
+                        DisabledBorderColor: =ColorFade(Self.BorderColor, 70%)
+                        DisabledColor: =RGBA(91, 111, 128, 1)
+                        DisabledFill: =RGBA(230, 235, 239, 1)
+                        DisplayMode: =If(varSalvandoContrato, DisplayMode.Disabled, DisplayMode.Edit)
+                        Fill: =RGBA(235, 245, 251, 1)
+                        Font: =Font.'Segoe UI'
+                        Height: =44
+                        HoverBorderColor: =ColorFade(Self.BorderColor, 20%)
+                        HoverColor: =RGBA(255, 255, 255, 1)
+                        HoverFill: =RGBA(0, 77, 130, 1)
+                        LayoutMinHeight: =44
+                        LayoutMinWidth: =0
+                        OnSelect: =If(frmContrato.Unsaved, Set(varContratoDescartar, true), ResetForm(frmContrato); ViewForm(frmContrato); Navigate(scrContratos, ScreenTransition.None))
+                        PressedBorderColor: =Self.Fill
+                        PressedColor: =RGBA(255, 255, 255, 1)
+                        PressedFill: =RGBA(0, 69, 120, 1)
+                        RadiusBottomLeft: =6
+                        RadiusBottomRight: =6
+                        RadiusTopLeft: =6
+                        RadiusTopRight: =6
+                        Size: =13
+                        Text: ="Cancelar"
+                        Width: =100
+                  - btnSalvarContrato:
+                      Control: Classic/Button@2.2.0
+                      Properties:
+                        BorderColor: =RGBA(0, 94, 158, 1)
+                        BorderThickness: =0
+                        Color: =RGBA(255, 255, 255, 1)
+                        DisabledBorderColor: =ColorFade(Self.BorderColor, 70%)
+                        DisabledColor: =RGBA(91, 111, 128, 1)
+                        DisabledFill: =RGBA(230, 235, 239, 1)
+                        DisplayMode: =If(varSalvandoContrato, DisplayMode.Disabled, DisplayMode.Edit)
+                        Fill: =RGBA(0, 94, 158, 1)
+                        Font: =Font.'Segoe UI'
+                        Height: =44
+                        HoverBorderColor: =ColorFade(Self.BorderColor, 20%)
+                        HoverColor: =RGBA(255, 255, 255, 1)
+                        HoverFill: =RGBA(0, 77, 130, 1)
+                        LayoutMinHeight: =44
+                        LayoutMinWidth: =0
+                        OnSelect: |-
+                          =If(!varSalvandoContrato,
+                              With({d: IfError(DateValue(Trim(txtContratoInicio.Text), "pt-BR"), Blank()),
+                                    p: IfError(Value(txtContratoMeses.Text, "pt-BR"), Blank()),
+                                    m: IfError(Value(txtContratoMetros.Text, "pt-BR"), Blank())},
+                                  Set(varErroContrato, If(
+                                      IsBlank(varNovaSala) || (Sum(Filter(colFaixasLanternim, Sala = varNovaSala || (varNovaSala = "S05" && (Sala = "S05A" || Sala = "S05B"))), Fim - Inicio + 1)) <= 0, "Selecione uma sala válida.",
+                                      !IsMatch(Trim(txtContratoMetros.Text), "[0-9]+(,[0-9]{1,2})?") || IsBlank(m) || m <= 0, "Informe o total de metros lineares maior que zero. Use vírgula e até duas casas decimais.",
+                                      !IsMatch(Trim(txtContratoInicio.Text), "[0-9]{2}/[0-9]{2}/[0-9]{4}") || IsBlank(d) || Text(d, "dd/mm/yyyy", "pt-BR") <> Trim(txtContratoInicio.Text), "Informe uma data válida no formato dd/mm/aaaa.",
+                                      !IsMatch(Trim(txtContratoMeses.Text), "[0-9]{1,3}") || IsBlank(p) || p <= 0 || IsBlank(IfError(DateAdd(DateValue(Trim(txtContratoInicio.Text), "pt-BR"), Value(Trim(txtContratoMeses.Text), "pt-BR"), TimeUnit.Months), Blank())), "Informe a duração em meses inteiros, maior que zero.",
+                                      varEditandoContrato && CountIf(colLancamentosContrato, DataAtividade < d || DataAtividade > DateAdd(d, p, TimeUnit.Months)) > 0, "O novo período deixaria lançamentos fora do contrato. Confira as datas.",
+                                      !frmContrato.Valid, "Revise os quatro campos do contrato.", ""))
+                              );
+                              If(IsBlank(varErroContrato), Set(varSalvandoContrato, true); SubmitForm(frmContrato), Notify(varErroContrato, NotificationType.Error))
+                          )
+                        PressedBorderColor: =Self.Fill
+                        PressedColor: =RGBA(255, 255, 255, 1)
+                        PressedFill: =RGBA(0, 69, 120, 1)
+                        RadiusBottomLeft: =6
+                        RadiusBottomRight: =6
+                        RadiusTopLeft: =6
+                        RadiusTopRight: =6
+                        Size: =13
+                        Text: =If(varSalvandoContrato, "Salvando...", "Salvar contrato")
+                        Width: =180
+      - shdContrato:
+          Control: Rectangle@2.3.0
+          Properties:
+            AccessibleLabel: ="Confirmação de saída"
+            BorderColor: =RGBA(0, 0, 255, 1)
+            Fill: =RGBA(0,0,0,0.4)
+            Height: =Parent.Height
+            Visible: =varContratoDescartar
+            Width: =Parent.Width
+      - cntContratoDescartar:
+          Control: GroupContainer@1.5.0
+          Variant: AutoLayout
+          Properties:
+            DropShadow: =DropShadow.None
+            Fill: =RGBA(255, 255, 255, 1)
+            Height: =214
+            LayoutAlignItems: =LayoutAlignItems.Stretch
+            LayoutDirection: =LayoutDirection.Vertical
+            LayoutGap: =8
+            PaddingBottom: =20
+            PaddingLeft: =16
+            PaddingRight: =16
+            PaddingTop: =20
+            RadiusBottomLeft: =0
+            RadiusBottomRight: =0
+            RadiusTopLeft: =0
+            RadiusTopRight: =0
+            Visible: =varContratoDescartar
+            Width: =Min(480, Parent.Width - 24)
+            X: =(Parent.Width - Self.Width) / 2
+            Y: =(Parent.Height - Self.Height) / 2
+          Children:
+            - lblDescartarContrato:
+                Control: Label@2.5.1
+                Properties:
+                  Align: =Align.Center
+                  BorderColor: =RGBA(0, 0, 0, 1)
+                  Color: =RGBA(26, 53, 72, 1)
+                  DisabledColor: =RGBA(186, 186, 186, 1)
+                  Font: =Font.'Segoe UI'
+                  FontWeight: =FontWeight.Semibold
+                  Height: =34
+                  LayoutMinWidth: =0
+                  PaddingBottom: =0
+                  PaddingLeft: =0
+                  PaddingRight: =0
+                  PaddingTop: =0
+                  Size: =20
+                  Text: ="Descartar alterações?"
+                  Width: =Parent.Width
+            - lblDescartarContratoAjuda:
+                Control: Label@2.5.1
+                Properties:
+                  BorderColor: =RGBA(0, 0, 0, 1)
+                  Color: =RGBA(26, 53, 72, 1)
+                  DisabledColor: =RGBA(186, 186, 186, 1)
+                  Font: =Font.'Segoe UI'
+                  Height: =52
+                  LayoutMinWidth: =0
+                  PaddingBottom: =0
+                  PaddingLeft: =0
+                  PaddingRight: =0
+                  PaddingTop: =0
+                  Text: ="As informações deste formulário ainda não foram salvas."
+                  Width: =Parent.Width
+            - cntDescartarContratoAcoes:
+                Control: GroupContainer@1.5.0
+                Variant: AutoLayout
+                Properties:
+                  DropShadow: =DropShadow.None
+                  Fill: =RGBA(0,0,0,0)
+                  FillPortions: =0
+                  Height: =44
+                  LayoutAlignItems: =LayoutAlignItems.Stretch
+                  LayoutDirection: =LayoutDirection.Horizontal
+                  LayoutGap: =8
+                  LayoutMinHeight: =0
+                  LayoutMinWidth: =0
+                  RadiusBottomLeft: =0
+                  RadiusBottomRight: =0
+                  RadiusTopLeft: =0
+                  RadiusTopRight: =0
+                  Width: =Parent.Width
+                Children:
+                  - btnContinuarContrato:
+                      Control: Classic/Button@2.2.0
+                      Properties:
+                        BorderColor: =RGBA(0, 94, 158, 1)
+                        BorderThickness: =0
+                        Color: =RGBA(0, 94, 158, 1)
+                        DisabledBorderColor: =ColorFade(Self.BorderColor, 70%)
+                        DisabledColor: =RGBA(91, 111, 128, 1)
+                        DisabledFill: =RGBA(230, 235, 239, 1)
+                        Fill: =RGBA(235, 245, 251, 1)
+                        Font: =Font.'Segoe UI'
+                        Height: =44
+                        HoverBorderColor: =ColorFade(Self.BorderColor, 20%)
+                        HoverColor: =RGBA(255, 255, 255, 1)
+                        HoverFill: =RGBA(0, 77, 130, 1)
+                        LayoutMinHeight: =44
+                        LayoutMinWidth: =0
+                        OnSelect: =Set(varContratoDescartar, false)
+                        PressedBorderColor: =Self.Fill
+                        PressedColor: =RGBA(255, 255, 255, 1)
+                        PressedFill: =RGBA(0, 69, 120, 1)
+                        RadiusBottomLeft: =6
+                        RadiusBottomRight: =6
+                        RadiusTopLeft: =6
+                        RadiusTopRight: =6
+                        Size: =13
+                        Text: ="Continuar editando"
+                        Width: =220
+                  - btnDescartarContrato:
+                      Control: Classic/Button@2.2.0
+                      Properties:
+                        BorderColor: =RGBA(0, 94, 158, 1)
+                        BorderThickness: =0
+                        Color: =RGBA(255, 255, 255, 1)
+                        DisabledBorderColor: =ColorFade(Self.BorderColor, 70%)
+                        DisabledColor: =RGBA(91, 111, 128, 1)
+                        DisabledFill: =RGBA(230, 235, 239, 1)
+                        Fill: =RGBA(0, 94, 158, 1)
+                        Font: =Font.'Segoe UI'
+                        Height: =44
+                        HoverBorderColor: =ColorFade(Self.BorderColor, 20%)
+                        HoverColor: =RGBA(255, 255, 255, 1)
+                        HoverFill: =RGBA(0, 77, 130, 1)
+                        LayoutMinHeight: =44
+                        LayoutMinWidth: =0
+                        OnSelect: =Set(varContratoDescartar, false); ResetForm(frmContrato); ViewForm(frmContrato); Navigate(scrContratos, ScreenTransition.None)
+                        PressedBorderColor: =Self.Fill
+                        PressedColor: =RGBA(255, 255, 255, 1)
+                        PressedFill: =RGBA(0, 69, 120, 1)
+                        RadiusBottomLeft: =6
+                        RadiusBottomRight: =6
+                        RadiusTopLeft: =6
+                        RadiusTopRight: =6
+                        Size: =13
+                        Text: ="Descartar"
+                        Width: =220

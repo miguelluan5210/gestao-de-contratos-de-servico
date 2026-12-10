@@ -1,0 +1,283 @@
+// ===== Tabela: Medidas =====
+
+Data_referencia =
+VAR Base = COALESCE(SELECTEDVALUE(DataReferencia[Data]), MAX(DataReferencia[Data]))
+VAR FimFiltro = MAXX(ALLSELECTED(Calendario), Calendario[Data])
+RETURN IF(ISBLANK(FimFiltro), Base, MIN(Base, FimFiltro))
+
+Meta_m =
+VAR Corte = [Data_referencia]
+RETURN CALCULATE(
+    SUM('Contratos Limpeza'[MetrosContratados_m]),
+    KEEPFILTERS('Contratos Limpeza'[ID] > 0),
+    KEEPFILTERS('Contratos Limpeza'[DataInicio] <= Corte),
+    KEEPFILTERS(TREATAS(VALUES(Salas[Sala]), 'Contratos Limpeza'[Sala]))
+)
+
+Distancia_m =
+CALCULATE([Metros_lancados_m], KEEPFILTERS(Lancamentos[ContratoId] > 0))
+
+Distancia_acumulada_m =
+VAR Corte = [Data_referencia]
+RETURN IF(
+    NOT ISBLANK([Meta_m]),
+    COALESCE(CALCULATE(
+        [Distancia_m],
+        REMOVEFILTERS(Calendario), REMOVEFILTERS(Turnos),
+        Calendario[Data] <= Corte,
+        KEEPFILTERS('Contratos Limpeza'[DataInicio] <= Corte)
+    ), 0)
+)
+
+Saldo_meta_m =
+IF(NOT ISBLANK([Meta_m]), MAX(0, [Meta_m] - [Distancia_acumulada_m]))
+
+Atingimento =
+DIVIDE([Distancia_acumulada_m], [Meta_m])
+
+Fornos_percorridos =
+CALCULATE(COUNTROWS(ExecucaoFornos), ExecucaoFornos[PrimeiraExecucao] = TRUE())
+
+Fornos_concluidos =
+VAR Corte = [Data_referencia]
+RETURN IF(NOT ISBLANK([Meta_m]), COALESCE(CALCULATE([Fornos_percorridos], REMOVEFILTERS(Calendario), REMOVEFILTERS(Turnos), Calendario[Data] <= Corte),0))
+
+Fornos_da_sala =
+VAR Corte = [Data_referencia]
+RETURN CALCULATE(COUNTROWS(FornosContrato), KEEPFILTERS('Contratos Limpeza'[ID] > 0), KEEPFILTERS('Contratos Limpeza'[DataInicio] <= Corte))
+
+Fornos_restantes =
+IF(NOT ISBLANK([Meta_m]), MAX(0, [Fornos_da_sala]-[Fornos_concluidos]))
+
+Lancamento_visivel =
+VAR SalaRegistro = SELECTEDVALUE(Lancamentos[Sala])
+RETURN IF(NOT ISCROSSFILTERED(Salas[Sala]), 1, IF(SalaRegistro IN VALUES(Salas[Sala]), 1, 0))
+
+Lancamentos =
+IF(ISCROSSFILTERED(Salas[Sala]),
+    CALCULATE(COUNTROWS(Lancamentos), KEEPFILTERS(TREATAS(VALUES(Salas[Sala]), Lancamentos[Sala]))),
+    COUNTROWS(Lancamentos)
+)
+
+Fator_sala_legado =
+IF(NOT ISCROSSFILTERED(Salas[Sala]),1,[Lancamento_visivel])
+
+Material_kg =
+IF(ISCROSSFILTERED(Salas[Sala]),
+    CALCULATE(SUM(Lancamentos[MaterialKg]), KEEPFILTERS(TREATAS(VALUES(Salas[Sala]), Lancamentos[Sala]))),
+    SUM(Lancamentos[MaterialKg])
+)
+
+Material_t =
+DIVIDE([Material_kg], 1000)
+
+Material_acumulado_kg =
+VAR Corte = [Data_referencia]
+RETURN CALCULATE([Material_kg], REMOVEFILTERS(Calendario), REMOVEFILTERS(Turnos),
+    Calendario[Data] <= Corte, KEEPFILTERS('Contratos Limpeza'[ID] > 0))
+
+Metros_lancados_m =
+IF(
+    ISCROSSFILTERED(Salas[Sala]),
+    CALCULATE(
+        SUM(Lancamentos[MetrosSalvos]),
+        KEEPFILTERS(TREATAS(VALUES(Salas[Sala]), Lancamentos[Sala]))
+    ),
+    SUM(Lancamentos[MetrosSalvos])
+)
+
+Fornos_lancados =
+SUMX(VALUES(Lancamentos[ID]), VAR Vinculo=CALCULATE(MAX(Lancamentos[ContratoId]))
+RETURN IF(Vinculo>0, CALCULATE(COUNTROWS(ExecucaoFornos)), IF([Lancamento_visivel]=1,CALCULATE(SUM(Lancamentos[FornosCalculados]))*[Fator_sala_legado])))
+
+Fornos_repetidos =
+CALCULATE(COUNTROWS(ExecucaoFornos),ExecucaoFornos[PrimeiraExecucao]=FALSE())
+
+Registros_sem_contrato =
+CALCULATE([Lancamentos],KEEPFILTERS(Lancamentos[ContratoId]=0))
+
+Registros_sem_peso =
+COUNTROWS(FILTER(VALUES(Lancamentos[ID]),[Lancamento_visivel]=1 && ISBLANK(CALCULATE(MAX(Lancamentos[MaterialKg])))))
+
+Registros_revisar =
+COALESCE(COUNTROWS(FILTER(VALUES(Lancamentos[ID]),
+    [Lancamento_visivel] = 1 && [Conferencia_lancamento] <> "Conferido"
+)), 0)
+
+Divergencias_metros =
+[Registros_sem_metragem]
+
+Conferencia_lancamento =
+VAR Texto = SELECTEDVALUE(Lancamentos[Validacao], "")
+VAR Metros = SELECTEDVALUE(Lancamentos[MetrosSalvos])
+VAR Alerta = IF(ISBLANK(Metros), "Distância não informada", IF(Metros < 0, "Distância negativa", ""))
+RETURN IF(NOT HASONEVALUE(Lancamentos[ID]), BLANK(),
+    IF(Texto = "" && Alerta = "", "Conferido",
+        Texto & IF(Alerta <> "" && NOT CONTAINSSTRING(Texto, Alerta), IF(Texto <> "", "; ", "") & Alerta, "")
+    )
+)
+
+Kg_por_metro =
+DIVIDE([Material_kg], [Metros_lancados_m])
+
+Dias_restantes =
+VAR SalasAtual = VALUES(Salas[Sala])
+VAR Escopo = CALCULATETABLE(
+    FILTER('Contratos Limpeza', 'Contratos Limpeza'[ID] > 0),
+    KEEPFILTERS(TREATAS(SalasAtual, 'Contratos Limpeza'[Sala]))
+)
+VAR Fim = MAXX(Escopo, 'Contratos Limpeza'[DataFim])
+RETURN IF(COUNTROWS(Escopo) = 1 && NOT ISBLANK(Fim), MAX(0, DATEDIFF([Data_referencia], Fim, DAY)))
+
+Prazo_situacao =
+VAR SalasAtual = VALUES(Salas[Sala])
+VAR Escopo = CALCULATETABLE(
+    FILTER('Contratos Limpeza', 'Contratos Limpeza'[ID] > 0),
+    KEEPFILTERS(TREATAS(SalasAtual, 'Contratos Limpeza'[Sala]))
+)
+VAR Fim = MAXX(Escopo, 'Contratos Limpeza'[DataFim])
+VAR Delta = IF(NOT ISBLANK(Fim), DATEDIFF([Data_referencia], Fim, DAY))
+RETURN IF(COUNTROWS(Escopo) = 1 && NOT ISBLANK(Fim),
+    IF([Atingimento] >= 1, "Concluído", IF(Delta < 0,
+        FORMAT(ABS(Delta), "0") & " dias vencidos", FORMAT(Delta, "0") & " dias restantes")))
+
+Status_meta =
+VAR SalasAtual = VALUES(Salas[Sala])
+VAR Escopo = CALCULATETABLE(
+    FILTER('Contratos Limpeza', 'Contratos Limpeza'[ID] > 0),
+    KEEPFILTERS(TREATAS(SalasAtual, 'Contratos Limpeza'[Sala]))
+)
+VAR Corte = [Data_referencia]
+VAR Inicio = MINX(Escopo, 'Contratos Limpeza'[DataInicio])
+VAR Fim = MINX(Escopo, 'Contratos Limpeza'[DataFim])
+VAR Erros = COUNTROWS(FILTER(Escopo, 'Contratos Limpeza'[ValidacaoContrato] <> ""))
+VAR Registros = CALCULATE([Lancamentos], REMOVEFILTERS(Calendario), REMOVEFILTERS(Turnos),
+    Calendario[Data] <= Corte, KEEPFILTERS(Lancamentos[ContratoId] > 0))
+RETURN SWITCH(TRUE(), Erros > 0, "Revisar cadastro",
+    NOT ISBLANK(Inicio) && Inicio > Corte, "Não iniciado",
+    ISBLANK([Meta_m]), "Sem contrato", [Atingimento] >= 1, "Concluído",
+    NOT ISBLANK(Fim) && Fim < Corte, "Prazo vencido",
+    COALESCE(Registros, 0) = 0, "Sem lançamento", "Em andamento")
+
+Cor_meta =
+SWITCH([Status_meta],"Concluído","#14804A","Prazo vencido","#C73535","Revisar cadastro","#C77800","Em andamento","#005E9E","#64748B")
+
+Contrato_visivel =
+VAR SalasAtual = VALUES(Salas[Sala])
+VAR Escopo = CALCULATETABLE(
+    FILTER('Contratos Limpeza', 'Contratos Limpeza'[ID] > 0),
+    KEEPFILTERS(TREATAS(SalasAtual, 'Contratos Limpeza'[Sala]))
+)
+RETURN IF(COUNTROWS(Escopo) > 0, 1, 0)
+
+Aviso_meta =
+[Titulo_resultado] & "  ·  " & [Status_meta] & "  ·  Acumulado até " & FORMAT([Data_referencia], "dd/MM/yyyy")
+
+Aviso_historico =
+"Distância informada pelo operador. Fornos indicam o trecho; não calculam os metros."
+
+Acumulado_evolucao_m =
+VAR SalasAtual = VALUES(Salas[Sala])
+VAR Escopo = CALCULATETABLE(
+    FILTER('Contratos Limpeza', 'Contratos Limpeza'[ID] > 0),
+    KEEPFILTERS(TREATAS(SalasAtual, 'Contratos Limpeza'[Sala]))
+)
+VAR Dia = MAX(Calendario[Data])
+VAR Inicio = MINX(Escopo, 'Contratos Limpeza'[DataInicio])
+VAR Corte = [Data_referencia]
+RETURN IF(NOT ISBLANK(Inicio) && Dia >= Inicio && Dia <= Corte && NOT ISBLANK([Meta_m]),
+    COALESCE(CALCULATE([Distancia_m], REMOVEFILTERS(Calendario), REMOVEFILTERS(Turnos),
+        Calendario[Data] <= Dia, KEEPFILTERS('Contratos Limpeza'[DataInicio] <= Dia)), 0))
+
+Titulo_resultado =
+VAR SalasAtual = VALUES(Salas[Sala])
+VAR Escopo = CALCULATETABLE(
+    FILTER('Contratos Limpeza', 'Contratos Limpeza'[ID] > 0),
+    KEEPFILTERS(TREATAS(SalasAtual, 'Contratos Limpeza'[Sala]))
+)
+RETURN IF(COUNTROWS(Escopo) = 1, MAXX(Escopo, 'Contratos Limpeza'[Contrato]),
+    COALESCE(SELECTEDVALUE(Salas[Sala]), "Todas as salas"))
+
+Anexo =
+VAR N = COUNTROWS(Anexos)
+RETURN IF(N=0,"Sem anexo",IF(N=1,"Abrir anexo",FORMAT(N,"0") & " anexos"))
+
+Link_lancamento =
+SELECTEDVALUE(Lancamentos[LinkItem])
+
+Link_anexo =
+VAR Primeiro = TOPN(1,Anexos,Anexos[Prioridade],ASC,Anexos[Arquivo],ASC,Anexos[URL],ASC)
+RETURN IF(HASONEVALUE(Lancamentos[ID]),MAXX(Primeiro,Anexos[URL]))
+
+Link_anexo_arquivo =
+SELECTEDVALUE(Anexos[URL])
+
+Anexo_visivel =
+VAR Ids=VALUES(Anexos[ID])
+RETURN MAXX(Ids,VAR Registro=Anexos[ID] RETURN CALCULATE([Lancamento_visivel],KEEPFILTERS(TREATAS({Registro},Lancamentos[ID]))))
+
+Lancamento_ate_referencia =
+VAR Dia = SELECTEDVALUE(Lancamentos[Data])
+RETURN IF([Lancamento_visivel]=1 && NOT ISBLANK(Dia) && Dia<=[Data_referencia],1,0)
+
+Contrato_com_registros_visivel =
+VAR Ids = VALUES(Lancamentos[ContratoId])
+VAR IdContrato = SELECTEDVALUE('Contratos Limpeza'[ID])
+RETURN IF([Contrato_visivel]=1 && IdContrato IN Ids,1,0)
+
+Material_acumulado_t =
+DIVIDE([Material_acumulado_kg], 1000)
+
+Registros_sem_metragem =
+COALESCE(COUNTROWS(FILTER(VALUES(Lancamentos[ID]),
+    [Lancamento_visivel] = 1 &&
+    (ISBLANK(CALCULATE(MAX(Lancamentos[MetrosSalvos]))) || CALCULATE(MAX(Lancamentos[MetrosSalvos])) < 0)
+)), 0)
+
+Referencia_linear_m =
+VAR SalasAtual = VALUES(Salas[Sala])
+VAR Escopo = CALCULATETABLE(
+    FILTER('Contratos Limpeza', 'Contratos Limpeza'[ID] > 0),
+    KEEPFILTERS(TREATAS(SalasAtual, 'Contratos Limpeza'[Sala]))
+)
+VAR Dia = MAX(Calendario[Data])
+VAR Corte = [Data_referencia]
+VAR InicioGeral = MINX(Escopo, 'Contratos Limpeza'[DataInicio])
+RETURN IF(NOT ISBLANK(InicioGeral) && Dia >= InicioGeral && Dia <= Corte,
+    SUMX(Escopo,
+        VAR Inicio = 'Contratos Limpeza'[DataInicio]
+        VAR Fim = 'Contratos Limpeza'[DataFim]
+        VAR Prazo = DATEDIFF(Inicio, Fim, DAY)
+        VAR Decorrido = MAX(0, DATEDIFF(Inicio, MIN(Dia, Fim), DAY))
+        RETURN IF(NOT ISBLANK(Inicio) && NOT ISBLANK(Fim) && Prazo > 0,
+            'Contratos Limpeza'[MetrosContratados_m] * MIN(1, DIVIDE(Decorrido, Prazo)))
+    ))
+
+Dias_com_limpeza =
+COUNTROWS(FILTER(VALUES(Calendario[Data]), [Metros_lancados_m] > 0))
+
+Ritmo_m_dia =
+DIVIDE([Metros_lancados_m], [Dias_com_limpeza])
+
+Ritmo_necessario_m_dia =
+VAR SalasAtual = VALUES(Salas[Sala])
+VAR Escopo = CALCULATETABLE(
+    FILTER('Contratos Limpeza', 'Contratos Limpeza'[ID] > 0),
+    KEEPFILTERS(TREATAS(SalasAtual, 'Contratos Limpeza'[Sala]))
+)
+VAR Dias = [Dias_restantes]
+VAR Saldo = [Saldo_meta_m]
+RETURN IF(COUNTROWS(Escopo) = 1 && NOT ISBLANK(Saldo),
+    IF(Saldo = 0, 0, IF(Dias > 0, DIVIDE(Saldo, Dias))))
+
+Contexto_analise =
+VAR Prazo = [Prazo_situacao]
+VAR Ini = MINX(ALLSELECTED(Calendario), Calendario[Data])
+VAR Fim = [Data_referencia]
+VAR Turno = IF(HASONEVALUE(Turnos[Turno]), "Turno " & FORMAT(SELECTEDVALUE(Turnos[Turno]), "0"), "Todos os turnos")
+RETURN [Titulo_resultado] & IF(NOT ISBLANK(Prazo), "  ·  " & Prazo, "") &
+    "  |  " & FORMAT(Ini, "dd/MM/yyyy") & " a " & FORMAT(Fim, "dd/MM/yyyy") & "  ·  " & Turno
+
+Alerta_dados =
+VAR N = [Registros_revisar]
+RETURN IF(COALESCE(N, 0) = 0, "", FORMAT(N, "0") & " lançamento(s) para conferir nos detalhes abaixo.")
