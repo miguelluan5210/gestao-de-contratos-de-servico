@@ -1,0 +1,51 @@
+ID,Contrato,Data,Turno,FornoInicial,FornoFinal,DistanciaM,MaterialKg,Ticket,Observacoes,Responsavel
+1,1,2025-03-02,2,101,103,13.24,2556.6,,,Bruno Lima
+2,1,2025-03-09,1,104,106,21.61,3673.1,80343,Condição climática boa,Ana Souza
+3,1,2025-03-10,1,107,109,14.57,3272.5,44112,,Ana Souza
+4,1,2025-03-12,3,110,112,19.52,4616.1,,Trecho com acúmulo maior,Bruno Lima
+5,1,2025-03-15,1,113,117,24.98,4811.7,21710,,Bruno Lima
+6,1,2025-03-22,3,118,120,22.18,3716.5,65539,Condição climática boa,Bruno Lima
+7,1,2025-03-23,1,121,122,10.44,1642.2,70643,Trecho com acúmulo maior,Bruno Lima
+8,1,2025-03-25,1,123,124,15.98,2492.6,36564,Condição climática boa,Ana Souza
+9,1,2025-03-27,2,125,128,27.95,5788.4,36045,,Ana Souza
+10,1,2025-03-28,3,129,131,21.18,4820.3,26009,,Bruno Lima
+11,1,2025-03-31,3,132,132,4.17,656.5,47445,,Bruno Lima
+12,1,2025-04-02,3,133,135,23.59,4409.9,,Condição climática boa,Ana Souza
+13,1,2025-04-05,2,136,138,13.64,2781.1,30827,Trecho com acúmulo maior,Ana Souza
+14,1,2025-04-07,2,139,139,5.82,1283.5,57542,Trecho com acúmulo maior,Ana Souza
+15,1,2025-04-10,1,140,141,11.39,1825.0,,Trecho com acúmulo maior,Ana Souza
+16,1,2025-04-17,3,142,143,12.85,2495.0,42644,,Ana Souza
+17,1,2025-04-24,2,144,146,21.29,4442.1,36248,,Ana Souza
+18,1,2025-04-27,1,147,150,23.87,4485.4,42582,,Bruno Lima
+19,1,2025-04-28,2,151,151,4.15,713.0,,Condição climática boa,Bruno Lima
+20,1,2025-04-29,2,152,154,12.62,2535.1,84672,Trecho com acúmulo maior,Ana Souza
+21,1,2025-05-02,1,155,158,17.49,4087.3,,Condição climática boa,Bruno Lima
+22,1,2025-05-05,3,159,161,21.78,3688.9,99910,Condição climática boa,Bruno Lima
+23,1,2025-05-08,2,162,162,7.43,1757.6,,,Bruno Lima
+24,1,2025-05-15,2,163,164,14.13,2968.0,,Trecho com acúmulo maior,Bruno Lima
+25,1,2025-05-22,2,165,168,27.94,4740.5,,,Ana Souza
+26,2,2025-04-22,2,301,303,13.39,3066.4,,,Ana Souza
+27,2,2025-04-29,3,304,306,21.82,4792.1,71801,,Ana Souza
+28,2,2025-04-30,3,307,311,22.26,5071.4,,,Bruno Lima
+29,2,2025-05-01,2,312,316,38.1,8587.4,,Trecho com acúmulo maior,Bruno Lima
+30,2,2025-05-04,2,317,318,14.3,2645.2,73786,,Ana Souza
+31,2,2025-05-05,2,319,323,35.97,7054.5,66879,Trecho com acúmulo maior,Bruno Lima
+32,2,2025-05-06,2,324,325,13.1,2463.1,,Condição climática boa,Ana Souza
+33,2,2025-05-07,2,326,327,10.61,1838.4,,,Bruno Lima
+34,2,2025-05-08,3,328,332,22.22,4534.9,,Trecho com acúmulo maior,Ana Souza
+35,2,2025-05-11,1,333,335,16.28,3886.4,,Trecho com acúmulo maior,Ana Souza
+36,2,2025-05-18,2,336,338,18.53,4084.4,84493,Trecho com acúmulo maior,Bruno Lima
+37,2,2025-05-25,1,339,343,28.84,4979.3,88261,Trecho com acúmulo maior,Bruno Lima
+38,2,2025-05-26,1,344,347,17.32,3650.8,,Condição climática boa,Bruno Lima
+39,2,2025-05-27,3,348,352,35.88,7386.8,,Condição climática boa,Ana Souza
+40,2,2025-05-29,2,353,355,15.92,3653.6,,Trecho com acúmulo maior,Ana Souza
+41,2,2025-05-31,3,356,356,4.63,1105.8,,,Ana Souza
+42,2,2025-06-03,3,357,358,12.94,2293.7,,Condição climática boa,Ana Souza
+43,2,2025-06-05,2,359,361,14.76,2927.7,79436,Condição climática boa,Bruno Lima
+44,2,2025-06-07,3,362,364,17.26,2609.5,34103,Trecho com acúmulo maior,Bruno Lima
+45,2,2025-06-10,1,365,368,25.97,5090.6,70056,Trecho com acúmulo maior,Bruno Lima
+46,2,2025-06-11,3,369,371,17.8,4157.0,,,Ana Souza
+47,2,2025-06-12,1,372,374,13.59,2238.3,86257,,Ana Souza
+48,2,2025-06-13,2,375,375,4.82,758.5,,Trecho com acúmulo maior,Bruno Lima
+49,2,2025-06-20,3,376,377,13.85,2594.7,,Trecho com acúmulo maior,Bruno Lima
+50,2,2025-06-21,2,378,382,23.12,3788.9,49074,Trecho com acúmulo maior,Ana Souza
