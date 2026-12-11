@@ -4,6 +4,8 @@ Acompanhamento dos contratos de limpeza do lanternim (a abertura de ventilação
 
 > Versão de portfólio. Nomes, endereços e fontes de dados foram trocados ou removidos, e os dados de exemplo são fictícios. Nas imagens, a marca da empresa, a foto aérea da planta, as salas, os contratos e os nomes foram borrados.
 
+**In English:** Tracking of roof vent cleaning contracts at an industrial plant. A Power Apps app embedded in the Power BI report replaced the old spreadsheet, and the report compares the required and the actual pace against each contract's target and deadline. Portfolio version: names, data sources and data were replaced or removed.
+
 ![Visão geral](assets/screenshots/01-visao-geral.png)
 
 
