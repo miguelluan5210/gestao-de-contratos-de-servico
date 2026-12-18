@@ -1,0 +1,6 @@
+Title,Email,Matricula,Perfil,Gerência,Salas,Ativo
+Ana Souza,ana.souza@exemplo.com,90000001,ADMIN,*,0,True
+Bruno Lima,bruno.lima@exemplo.com,90000002,LANCADOR,ALM-A,2;3,True
+Carla Dias,carla.dias@exemplo.com,90000003,LANCADOR,ALM-B,5,True
+Diego Rocha,diego.rocha@exemplo.com,90000004,LANCADOR,ALM-A,4,True
+Elisa Prado,elisa.prado@exemplo.com,90000005,CONSULTA,ALM-B,7,True

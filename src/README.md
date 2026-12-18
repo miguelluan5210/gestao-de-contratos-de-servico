@@ -4,24 +4,31 @@ Aqui está o código do projeto, tirado direto dos arquivos que uso no trabalho.
 
 ## Por onde começar
 
-- `powerbi/medidas.dax`: `Ritmo_m_dia`, `Ritmo_necessario_m_dia` e `Prazo_situacao`, que dizem se o contrato fecha no prazo
-- `powerbi/medidas.dax`: `Kg_por_metro` e `Divergencias_metros`, a conferência dos lançamentos
-- `powerapps/MainScreen1.pa.yaml`: o lançamento do trecho limpo, com a validação dos fornos por sala
+- `powerapps/App.pa.yaml`: `nfContratos`, a conta de cada contrato (onde devia estar hoje, ritmo e próximo forno), e `nfMexe`, quem pode alterar o quê
+- `powerapps/scrLancar.pa.yaml`: o lançamento, com validação, efeito no contrato e registro e foto no mesmo envio
+- `powerapps/scrInicio.pa.yaml`: a carga em fatias por data e o timer que busca só o que mudou
+- `powerbi/medidas.dax`: `Codigo_situacao`, `Ritmo_medio` e `Ritmo_pra_terminar`, que dizem se o contrato fecha no prazo, e `Quadro_fornos`, o desenho com um quadrado por forno
+- `powerbi/power-query/Lancamentos.pq`: o vínculo com o contrato e a coluna `Conferir`
 
 ## powerapps/
 
 Telas do app em Power Fx (.pa.yaml).
 
-- `App.pa.yaml`: configuração geral e faixas de fornos por sala
-- `MainScreen1.pa.yaml`: lançamento da limpeza
-- `scrContratos.pa.yaml`: lista de contratos
-- `scrNovoContrato.pa.yaml`: cadastro de contrato
+- `App.pa.yaml`: paleta, salas e fornos, permissões, contratos com a conta pronta e listas filtradas
+- `scrInicio.pa.yaml`: carregamento, cards, contratos em andamento e últimos lançamentos
+- `scrLancar.pa.yaml`: novo lançamento e correção
+- `scrLancamentos.pa.yaml`: lista com filtros e busca, detalhe, histórico e estorno
+- `scrContratos.pa.yaml`: contratos, cadastro e conclusão
+- `scrCadastros.pa.yaml`: usuários e perfis
 
 ## powerbi/
 
-Medidas e colunas DAX e consultas Power Query.
+Medidas DAX e consultas Power Query.
 
-- `medidas.dax`: todas as medidas, separadas por tabela
-- `power-query/`: uma consulta por tabela do modelo, com as fontes e os tratamentos
+- `medidas.dax`: todas as medidas
+- `power-query/Lancamentos.pq` e `Contratos_Limpeza.pq`: leitura das listas, tratamento e conferência
+- `power-query/ExecucaoFornos.pq` e `FornosContrato.pq`: cada trecho aberto em fornos e os fornos de cada contrato
+- `power-query/Anexos.pq`: link da foto ou do comprovante
+- `power-query/Salas.pq`, `FaixasSalas.pq`, `Calendario.pq` e `Turnos.pq`: dimensões
 
 O código não roda sozinho: depende das listas, do banco e das conexões da empresa, que não estão aqui.

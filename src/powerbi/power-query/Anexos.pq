@@ -69,7 +69,7 @@ let
     ComURL = Table.AddColumn(
         ComArquivo,
         "URL",
-        each "https://empresa.sharepoint.com/sites/processos" & Text.Combine(List.Transform(Text.Split([Caminho],"/"),each Uri.EscapeDataString(_)),"/"),
+        each "https://empresa.sharepoint.com" & Text.Combine(List.Transform(Text.Split([Caminho],"/"),each Uri.EscapeDataString(_)),"/"),
         type text
     ),
     ComPrioridade = Table.AddColumn(

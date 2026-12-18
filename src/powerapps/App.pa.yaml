@@ -1,25 +1,169 @@
 # ************************************************************************************************
 # Warning: YAML source code for Canvas Apps should only be used to review changes made within Power Apps Studio and for minor edits (Preview).
 # Use the maker portal to create and edit your Power Apps.
-# 
+#
 # The schema file for Canvas Apps is available at https://go.microsoft.com/fwlink/?linkid=2304907
-# 
+#
 # For more information, visit https://go.microsoft.com/fwlink/?linkid=2292623
 # ************************************************************************************************
 App:
   Properties:
-    ConfirmExit: =Form1.Unsaved || frmContrato.Unsaved || varSalvando || varSalvandoContrato
-    ConfirmExitMessage: ="Há informações sem salvar. Deseja sair?"
-    OnStart: |-
-      =ClearCollect(colFaixasLanternim, Table({Sala: "S02", Inicio: 101, Fim: 232}, {Sala: "S03", Inicio: 301, Fim: 432}, {Sala: "S04", Inicio: 501, Fim: 632}, {Sala: "S05A", Inicio: 701, Fim: 829}, {Sala: "S05B", Inicio: 901, Fim: 1029}, {Sala: "S06", Inicio: 1101, Fim: 1417}, {Sala: "S07", Inicio: 1501, Fim: 1820}));
-      Set(varSalvando, false); Set(varSalvandoContrato, false); Set(varCarregandoContrato, false);
-      Set(varIdentificando, true);
-      Set(varEmailLogin, Lower(Trim(User().Email)));
-      Set(varFalhaIdentificacao, false);
-      IfError(
-          Set(varFuncionario, LookUp(BaseFuncionarios, email_do_funcionario = varEmailLogin)),
-          Set(varFuncionario, Blank()); Set(varFalhaIdentificacao, true)
+    Formulas: |-
+      =// ===== Limpeza do lanternim · fórmulas nomeadas =====
+      // --- Paleta da empresa (igual ao app de estoque) ---
+      nfAzul = ColorValue("#113CEA");
+      nfAzulEscuro = ColorValue("#0A2BB5");
+      nfAzulClaro = ColorValue("#EAF0FF");
+      nfAzulClaroHover = ColorValue("#DEE7FF");
+      nfAzulClaroForte = ColorValue("#CFDCFF");
+      nfMarinho = ColorValue("#000064");
+      nfCiano = ColorValue("#0FD3E8");
+      nfFundo = ColorValue("#F2F4F8");
+      nfSuperficie = ColorValue("#FFFFFF");
+      nfTexto = ColorValue("#11163D");
+      nfTextoSec = ColorValue("#5F6680");
+      nfTextoTer = ColorValue("#8A90A6");
+      nfLinha = ColorValue("#E6E9F0");
+      nfCampo = ColorValue("#EEF1F6");
+      nfCampoHover = ColorValue("#E5E9F0");
+      nfDesab = ColorValue("#E9ECF3");
+      nfAlca = ColorValue("#D5D9E3");
+      nfVeu = RGBA(11, 15, 58, 0.42);
+      // --- Situação (sempre junto com texto) ---
+      nfVermelho = ColorValue("#C4291C");
+      nfVermelhoTexto = ColorValue("#A3241A");
+      nfVermelhoFundo = ColorValue("#FDECEA");
+      nfAmbar = ColorValue("#D98A00");
+      nfAmbarTexto = ColorValue("#9A5B00");
+      nfAmbarFundo = ColorValue("#FFF4E0");
+      nfVerde = ColorValue("#1A7A43");
+      nfVerdeFundo = ColorValue("#E7F5EC");
+      // --- Fonte e tamanhos de tela ---
+      nfFonte = Font.'Segoe UI';
+      nfCelular = App.Width < 600;
+      nfDuasColunas = App.Width >= 900;
+      nfMenuLargo = App.Width >= 1100;
+      nfMargem = If(App.Width < 400, 16, App.Width < 600, 20, App.Width < 1100, 24, 36);
+      nfLargLista = If(App.Width >= 1300, 440, 380);
+      // largura útil do conteúdo e do painel de detalhe
+      nfLargConteudo = App.Width - If(nfCelular, 0, If(nfMenuLargo, 240, 84) + 1) - 2 * nfMargem;
+      nfLargDetalhe = If(nfDuasColunas, nfLargConteudo - nfLargLista - 16 - 48, nfLargConteudo - 40);
+
+
+      // --- Salas e fornos: numeração fixa ---
+      nfFaixas = Table(
+          {Sala: "S02", Ini: 101, Fim: 232},
+          {Sala: "S03", Ini: 301, Fim: 432},
+          {Sala: "S04", Ini: 501, Fim: 632},
+          {Sala: "S05", Ini: 701, Fim: 829},
+          {Sala: "S05", Ini: 901, Fim: 1029},
+          {Sala: "S06", Ini: 1101, Fim: 1417},
+          {Sala: "S07", Ini: 1501, Fim: 1820}
       );
-      Set(varIdentificando, false)
-    StartScreen: =scrContratos
+      nfSalas = Sort(ForAll(Distinct(nfFaixas, Sala) As s, {Codigo: s.Value}), Codigo);
+      nfNomeSala = If(varSala = "TODAS", "Todas as salas", varSala);
+
+      // --- Turno pela hora: 1 = 22x06, 2 = 06x14, 3 = 14x22 ---
+      nfTurnoAgora = If(Hour(Now()) >= 22 || Hour(Now()) < 6, 1, Hour(Now()) < 14, 2, 3);
+
+      // --- Usuário e permissão ---
+      nfEmail = Lower(User().Email);
+      nfAtivo = !IsBlank(varUsr.ID) && Coalesce(varUsr.Ativo, true);
+      nfAdmin = nfAtivo && varUsr.Perfil = "ADMIN";
+      nfLanca = nfAtivo && (varUsr.Perfil = "ADMIN" || varUsr.Perfil = "LANCADOR");
+      // quem lança mexe só no que é dele, administrador mexe em tudo
+      nfMexe = !IsBlank(varL.ID) && (nfAdmin || (nfLanca && varL.Email = nfEmail));
+      nfNome = Coalesce(varUsr.Title, varFunc.denominacao_do_funcionario, User().FullName);
+      nfNomeCurto = With({p: Split(Trim(nfNome), " ")}, If(CountRows(p) > 1, Proper(First(p).Value & " " & Last(p).Value), Proper(nfNome)));
+      nfPrimeiroNome = Proper(First(Split(Trim(nfNome), " ")).Value);
+      nfIniciais = With({p: Split(Trim(nfNome), " ")}, Upper(Left(First(p).Value, 1) & If(CountRows(p) > 1, Left(Last(p).Value, 1), "")));
+      nfMenu = Filter(
+          Table(
+              {Texto: "Início", Icone: Icon.Home, Tela: scrInicio},
+              {Texto: "Lançamentos", Icone: Icon.DetailList, Tela: scrLancamentos},
+              {Texto: "Contratos", Icone: Icon.Document, Tela: scrContratos},
+              {Texto: "Cadastros", Icone: Icon.Settings, Tela: scrCadastros}
+          ),
+          Texto <> "Cadastros" || nfAdmin
+      );
+
+      // --- Contratos com a conta pronta ---
+      // Ref = onde o contrato devia estar hoje se andasse todo dia igual, do início ao fim (mesma conta do BI)
+      nfContratos = Sort(
+          ForAll(
+              colContr As c,
+              With(
+                  {
+                      feito: Coalesce(Sum(Filter(colLanc, ContratoId = c.ID && Vale), Metros), 0),
+                      total: Coalesce(c.Metros, 0),
+                      prazo: Max(1, DateDiff(c.Inicio, c.Fim, TimeUnit.Days)),
+                      passou: Max(0, DateDiff(c.Inicio, Today(), TimeUnit.Days)),
+                      resta: Max(0, DateDiff(Today(), c.Fim, TimeUnit.Days)),
+                      anda: Lower(Coalesce(c.Status, "")) = "em andamento",
+                      u: First(Sort(Filter(colLanc, ContratoId = c.ID && Vale && !IsBlank(Fim)), ID, SortOrder.Descending))
+                  },
+                  With(
+                      {
+                          ref: total * Min(1, passou / prazo),
+                          // segue o sentido do último lançamento; no fim de um trecho, pula pra próxima numeração da sala
+                          prox: If(Coalesce(u.Fim, 0) = 0, First(Sort(Filter(nfFaixas, Sala = c.Sala), Ini)).Ini, u.Fim + If(u.Fim >= Coalesce(u.Ini, u.Fim), 1, -1))
+                      },
+                      {
+                          ID: c.ID, Sala: c.Sala, Metros: total, Inicio: c.Inicio, Meses: c.Meses, Fim: c.Fim, Qtd: c.Qtd, Status: c.Status, Modificado: c.Modificado, Anda: anda,
+                          Feito: feito, Ref: ref, Pct: If(total > 0, feito / total, 0), Falta: Max(0, total - feito), Resta: resta,
+                          Ritmo: If(passou > 0, feito / passou, 0), Precisa: If(resta > 0, Max(0, total - feito) / resta, 0),
+                          Ultimo: u.Fim, Prox: If(!IsBlank(LookUp(nfFaixas, Sala = c.Sala && prox >= Ini && prox <= Fim).Sala), prox, First(Sort(Filter(nfFaixas, Sala = c.Sala && Ini > prox), Ini)).Ini),
+                          Situacao: If(
+                              !anda, Coalesce(c.Status, "Sem status"),
+                              total > 0 && feito >= total, "Meta batida",
+                              c.Inicio > Today(), "Não iniciado",
+                              c.Fim < Today(), "Prazo vencido",
+                              feito < ref, "Abaixo do ritmo",
+                              "No ritmo"
+                          )
+                      }
+                  )
+              )
+          ),
+          // atrasado primeiro, depois o que anda, depois os encerrados do mais novo pro mais antigo
+          If(Anda, If(Feito < Ref, 0, 1), 2) * 100000 + If(Anda, ID, 99999 - ID)
+      );
+      nfDaSala = Filter(nfContratos, varSala = "TODAS" || Sala = varSala);
+      nfAndando = Filter(nfDaSala, Anda);
+      nfAtras = Filter(nfAndando, Situacao = "Abaixo do ritmo" || Situacao = "Prazo vencido");
+
+      // --- Lançamentos ---
+      nfLanc = Filter(colLanc, Vale && (varSala = "TODAS" || Sala = varSala));
+      nfHoje = Filter(nfLanc, Data = Today());
+      nfMes = Filter(nfLanc, Data >= Date(Year(Today()), Month(Today()), 1));
+      // o que trava a conta do BI: falta um dado ou o dado não bate com o contrato
+      nfConferir = Filter(nfLanc As x, !IsBlank(If(Coalesce(x.ContratoId, 0) = 0, "Sem contrato", IsBlank(x.Data), "Sem data", x.Data < LookUp(colContr, ID = x.ContratoId).Inicio || x.Data > LookUp(colContr, ID = x.ContratoId).Fim, "Data fora do contrato", !(Coalesce(x.Turno, 0) in [1, 2, 3]), "Sem turno", IsBlank(LookUp(nfFaixas, Sala = x.Sala && x.Ini >= Ini && x.Ini <= Fim).Sala) || IsBlank(LookUp(nfFaixas, Sala = x.Sala && x.Fim >= Ini && x.Fim <= Fim).Sala), "Fornos fora da sala", IsBlank(x.Metros) || x.Metros < 0, "Sem metros", IsBlank(x.Kg) || x.Kg < 0, "Sem peso", "")));
+      nfFiltros = Table(
+          {Id: "TODOS", Texto: "Todos " & CountRows(nfLanc)},
+          {Id: "HOJE", Texto: "Hoje " & CountRows(nfHoje)},
+          {Id: "MES", Texto: "Este mês " & CountRows(nfMes)},
+          {Id: "MEUS", Texto: "Meus"},
+          {Id: "CONFERIR", Texto: "Pra conferir " & CountRows(nfConferir)},
+          {Id: "ESTORNADO", Texto: "Estornados"}
+      );
+      // busca: forno dentro do trecho, ticket, data ou nome de quem lançou
+      nfBuscaN = IfError(Value(If(IsMatch(Coalesce(varBusca, ""), "[0-9]+"), varBusca, "0")), 0);
+      nfLista = Sort(
+          Filter(
+              Switch(varFiltro, "HOJE", nfHoje, "MES", nfMes, "CONFERIR", nfConferir, "ESTORNADO", Filter(colLanc, !Vale && (varSala = "TODAS" || Sala = varSala)), nfLanc) As x,
+              (varFiltro <> "MEUS" || x.Email = nfEmail) &&
+              (IsBlank(varBusca) || (nfBuscaN > 0 && nfBuscaN >= Min(x.Ini, x.Fim) && nfBuscaN <= Max(x.Ini, x.Fim)) || varBusca in x.Ticket || varBusca in x.Nome || varBusca in Text(x.Data, "dd/mm/yyyy", "pt-BR"))
+          ),
+          ID, SortOrder.Descending
+      );
+      nfHistorico = Filter(Split(Coalesce(varL.Historico, ""), Char(10)), !IsBlank(Trim(Value)));
+      nfPessoas = Sort(
+          Filter(
+              colPessoas,
+              (IsBlank(varBuscaP) || varBuscaP in Title || varBuscaP in Email || varBuscaP in Matricula) &&
+              Switch(varFiltroP, "TODOS", true, "INATIVO", !Coalesce(Ativo, true), Perfil = varFiltroP)
+          ),
+          Title
+      );
+    StartScreen: =scrInicio
     Theme: =PowerAppsTheme

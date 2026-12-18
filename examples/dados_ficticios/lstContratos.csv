@@ -1,0 +1,4 @@
+ID,Titulo,Sala,MetrosContratados_m,DataInicio,PrazoMeses,DataFim,QtdFornosSala,StatusContrato
+1,S05 | 02/09/2024,S05,1800,2024-09-02,12,2025-09-02,258,Concluído
+2,S04 | 03/03/2025,S04,2600,2025-03-03,12,2026-03-03,132,Em Andamento
+3,S07 | 14/04/2025,S07,5200,2025-04-14,18,2026-10-14,320,Em Andamento

@@ -55,6 +55,7 @@ let
         {"ResponsavelNome",{"ResponsavelNome"}},{"ResponsavelMatricula",{"ResponsavelMatricula"}},{"ResponsavelEmail",{"ResponsavelEmail"}},
         {"Modificado",{"Modified","Modificado"}},{"Criado",{"Created","Criado"}},
         {"ContratoOrigem",{"ContratoId","ContratoLookupId","Contrato#Id","Contrato.Id","Contrato ID","Contrato"}},
+        {"Situacao",{"Situacao"}},
         {"TemAnexosOrigem",{"Attachments","Anexos","{HasAttachments}","Tem anexos"}}
     },
     Nomes = Table.ColumnNames(Itens),
@@ -99,7 +100,9 @@ let
         else if Value.Is(v,type record) then let k=List.First(List.Select({"lookupId","LookupId","Id","ID","id","ContratoId"},each Record.HasFields(v,_)),null) in if k=null then null else @LookupId(Record.Field(v,k))
         else Inteiro(v),
     Numeros = Table.TransformColumns(Base,List.Transform({"Turno","FornoInicial","FornoFinal","FornosSalvos","MetrosSalvos","MaterialKg","ComprimentoForno_m","VaoForno_m","Meta_m"},each {_,Numero,type nullable number})),
-    Textos = Table.TransformColumns(Numeros,List.Transform({"Titulo","SalaOrigem","Ticket","Observacoes","ResponsavelNome","ResponsavelMatricula","ResponsavelEmail"},each {_,Texto,type nullable text})),
+    // estornado no app não entra em conta nenhuma
+    SemEstorno = Table.SelectRows(Numeros,each Text.Lower(Text.Trim(Text.From(Texto([Situacao]) ?? ""))) <> "estornado"),
+    Textos = Table.TransformColumns(SemEstorno,List.Transform({"Titulo","SalaOrigem","Ticket","Observacoes","ResponsavelNome","ResponsavelMatricula","ResponsavelEmail"},each {_,Texto,type nullable text})),
     Tipos = Table.TransformColumns(Textos,{{"ID",Inteiro,Int64.Type},{"DataAtividade",Data,type nullable date},{"Modificado",DataHora,type nullable datetime},{"Criado",DataHora,type nullable datetime}}),
     IDsValidos = if Table.RowCount(Table.SelectRows(Tipos,each [ID]=null or [ID]<=0))>0 then error "Há lançamento sem ID válido." else if Table.RowCount(Table.Distinct(Tipos,{"ID"}))<>Table.RowCount(Tipos) then error "Há IDs de lançamento duplicados." else Tipos,
     ComData = Table.AddColumn(IDsValidos,"Data",each if [DataAtividade]<>null then [DataAtividade] else let s=[Titulo],iso=try Date.FromText(Text.Start(s,10),[Format="yyyy-MM-dd",Culture="en-US"]) otherwise null,serial=try Number.FromText(s,"en-US") otherwise null in if iso<>null then iso else if serial<>null and serial>30000 and serial<100000 then Date.AddDays(#date(1899,12,30),Number.RoundDown(serial)) else null,type nullable date),
@@ -124,10 +127,20 @@ let
         if [MetrosSalvos]=null then "Distância não informada" else if [MetrosSalvos]<0 then "Distância negativa" else null,
         if [MaterialKg]=null then "Material não informado" else if [MaterialKg]<0 then "Material negativo" else null
     }),"; "),type text),
-    Trecho = Table.AddColumn(Conferencia,"Trecho",each if [FornoInicial]=null or [FornoFinal]=null then null else Text.From([FornoInicial],"pt-BR") & " → " & Text.From([FornoFinal],"pt-BR"),type nullable text),
+    // o que falta pra ficar certo, mesma regra do app
+    OQueFalta = Table.AddColumn(Conferencia,"Conferir",each Text.Combine(List.RemoveNulls({
+        if [VinculoContrato]<>"Vinculado" then "Contrato não informado" else null,
+        if [Data]=null then "Data não informada" else if [ContratoId]>0 and [DataInicioContrato]<>null and [DataFimContrato]<>null and ([Data]<[DataInicioContrato] or [Data]>[DataFimContrato]) then "Data fora do contrato" else null,
+        if not List.Contains({1,2,3},[Turno]) then "Turno não informado" else null,
+        if [FornosCalculados]=null then "Fornos fora da sala" else null,
+        if [MetrosSalvos]=null or [MetrosSalvos]<0 then "Metros não informados" else null,
+        if [MaterialKg]=null or [MaterialKg]<0 then "Peso não informado" else null
+    })," · "),type text),
+    ComNome = Table.AddColumn(OQueFalta,"Responsavel",each let n=List.Select(Text.Split(Text.Proper(Text.Trim([ResponsavelNome] ?? ""))," "),(x)=>x<>"") in if List.Count(n)>1 then List.First(n) & " " & List.Last(n) else Text.Combine(n," "),type text),
+    Trecho = Table.AddColumn(ComNome,"Trecho",each if [FornoInicial]=null or [FornoFinal]=null then null else Text.From([FornoInicial],"pt-BR") & " a " & Text.From([FornoFinal],"pt-BR"),type nullable text),
     Link = Table.AddColumn(Trecho,"LinkItem",each "https://empresa.sharepoint.com/sites/processos/_layouts/15/listform.aspx?PageType=4&ListId=%7B8c028e6a-865f-4760-9e13-aa4e9c896f41%7D&ID=" & Text.From([ID],"en-US"),type text),
     Anexo = Table.AddColumn(Link,"Anexos",each let a=[TemAnexosOrigem] in if a=null then "Ver item" else if Value.Is(a,type table) then (if Table.RowCount(a)>0 then "Ver anexos" else "Sem anexo") else if Value.Is(a,type list) then (if List.Count(a)>0 then "Ver anexos" else "Sem anexo") else if List.Contains({"true","1","sim"},Text.Lower(Text.From(a))) then "Ver anexos" else "Sem anexo",type text),
-    Resultado = Table.RemoveColumns(Anexo,{"TemAnexosOrigem","DataAtividade","ContratoOrigem","IDContratoEncontrado","SalaBase","FornosDoTrecho","ValidacaoContrato"}),
+    Resultado = Table.RemoveColumns(Anexo,{"TemAnexosOrigem","Situacao","ResponsavelMatricula","ResponsavelEmail","DataAtividade","ContratoOrigem","IDContratoEncontrado","SalaBase","FornosDoTrecho","ValidacaoContrato"}),
     TiposFinais = Table.TransformColumnTypes(
         Resultado,
         {
@@ -149,14 +162,14 @@ let
             {"VaoForno_m", type number},
             {"Meta_m", type number},
             {"ResponsavelNome", type text},
-            {"ResponsavelMatricula", type text},
-            {"ResponsavelEmail", type text},
             {"Modificado", type datetime},
             {"Criado", type datetime},
             {"FornosCalculados", Int64.Type},
             {"MetrosCalculados", type number},
             {"Trecho", type text},
             {"Validacao", type text},
+            {"Conferir", type text},
+            {"Responsavel", type text},
             {"LinkItem", type text},
             {"Anexos", type text},
             {"ContratoId", Int64.Type},

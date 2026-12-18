@@ -7,7 +7,8 @@ let
     Fornos = Table.ExpandListColumn(Lista,"Forno"),
     Renomeado = Table.RenameColumns(Fornos,{{"ID","ContratoId"}}),
     ComChave = Table.AddColumn(Renomeado,"ChaveForno",each Text.From([ContratoId],"en-US") & "|" & Text.From([Forno],"en-US"),type text),
-    Resultado = Table.TransformColumnTypes(Table.SelectColumns(ComChave,{"ContratoId","Sala","Forno","ChaveForno","MetrosPorForno_m"}),{{"ContratoId",Int64.Type},{"Forno",Int64.Type},{"Sala",type text},{"ChaveForno",type text},{"MetrosPorForno_m",type number}}),
+    ComPosicao = Table.AddColumn(ComChave,"Posicao",(f)=>f[Forno]-f[FornoInicial]+List.Sum({0} & Table.SelectRows(FaixasSalas,(s)=>s[Sala]=f[Sala] and s[FornoInicial]<f[FornoInicial])[TotalFornos]),Int64.Type),
+    Resultado = Table.TransformColumnTypes(Table.SelectColumns(ComPosicao,{"ContratoId","Sala","Forno","ChaveForno","MetrosPorForno_m","Posicao"}),{{"ContratoId",Int64.Type},{"Forno",Int64.Type},{"Sala",type text},{"ChaveForno",type text},{"MetrosPorForno_m",type number}}),
     TiposFinais = Table.TransformColumnTypes(
         Resultado,
         {
@@ -15,7 +16,8 @@ let
             {"Sala", type text},
             {"Forno", Int64.Type},
             {"ChaveForno", type text},
-            {"MetrosPorForno_m", type number}
+            {"MetrosPorForno_m", type number},
+            {"Posicao", Int64.Type}
         },
         "pt-BR"
     )

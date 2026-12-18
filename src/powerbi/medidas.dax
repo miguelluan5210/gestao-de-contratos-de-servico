@@ -281,3 +281,614 @@ RETURN [Titulo_resultado] & IF(NOT ISBLANK(Prazo), "  ·  " & Prazo, "") &
 Alerta_dados =
 VAR N = [Registros_revisar]
 RETURN IF(COALESCE(N, 0) = 0, "", FORMAT(N, "0") & " lançamento(s) para conferir nos detalhes abaixo.")
+
+Realizado =
+COALESCE([Distancia_acumulada_m], 0)
+
+Falta =
+VAR Corte = [Data_referencia]
+VAR SalasAtual = VALUES(Salas[Sala])
+VAR Escopo =
+    FILTER(
+        'Contratos Limpeza',
+        'Contratos Limpeza'[ID] > 0 && 'Contratos Limpeza'[Sala] IN SalasAtual && 'Contratos Limpeza'[DataInicio] <= Corte
+    )
+VAR Andando = FILTER(Escopo, 'Contratos Limpeza'[StatusContrato] = "Em andamento")
+VAR Usa = COUNTROWS(Andando) > 0
+VAR Alvo = FILTER(Escopo, NOT Usa || 'Contratos Limpeza'[StatusContrato] = "Em andamento")
+RETURN COALESCE(SUMX(Alvo, [Saldo_meta_m]), 0)
+
+Esperado_ate_hoje =
+VAR Corte = [Data_referencia]
+VAR SalasAtual = VALUES(Salas[Sala])
+VAR Escopo =
+    FILTER(
+        'Contratos Limpeza',
+        'Contratos Limpeza'[ID] > 0 && 'Contratos Limpeza'[Sala] IN SalasAtual && 'Contratos Limpeza'[DataInicio] <= Corte
+    )
+// mesma conta do app: metros contratados divididos por igual entre o início e o fim
+RETURN SUMX(
+    Escopo,
+    VAR Prazo = MAX(1, DATEDIFF('Contratos Limpeza'[DataInicio], 'Contratos Limpeza'[DataFim], DAY))
+    VAR Passou = MAX(0, DATEDIFF('Contratos Limpeza'[DataInicio], Corte, DAY))
+    RETURN 'Contratos Limpeza'[MetrosContratados_m] * MIN(1, DIVIDE(Passou, Prazo))
+)
+
+Codigo_situacao =
+VAR Corte = [Data_referencia]
+VAR SalasAtual = VALUES(Salas[Sala])
+VAR Escopo =
+    FILTER(
+        'Contratos Limpeza',
+        'Contratos Limpeza'[ID] > 0 && 'Contratos Limpeza'[Sala] IN SalasAtual && 'Contratos Limpeza'[DataInicio] <= Corte
+    )
+// 1 no ritmo, 2 abaixo do ritmo, 3 concluído, 4 prazo vencido
+VAR Andando = FILTER(Escopo, 'Contratos Limpeza'[StatusContrato] = "Em andamento")
+RETURN IF(
+    NOT ISEMPTY(Escopo),
+    IF(
+        ISEMPTY(Andando), 3,
+        IF([Atingimento] >= 1, 1, IF(MAXX(Andando, 'Contratos Limpeza'[DataFim]) < Corte, 4, IF([Diferenca_m] < 0, 2, 1)))
+    )
+)
+
+Contratos_atrasados =
+VAR Corte = [Data_referencia]
+VAR SalasAtual = VALUES(Salas[Sala])
+VAR Escopo =
+    FILTER(
+        'Contratos Limpeza',
+        'Contratos Limpeza'[ID] > 0 && 'Contratos Limpeza'[Sala] IN SalasAtual && 'Contratos Limpeza'[DataInicio] <= Corte
+    )
+RETURN SUMX(Escopo, IF([Codigo_situacao] = 2 || [Codigo_situacao] = 4, 1, 0)) + 0
+
+Cor_abaixo =
+IF([Contratos_atrasados] > 0, "#A3241A", "#11163D")
+
+Material_total_t =
+COALESCE([Material_acumulado_t], 0)
+
+Diferenca_m =
+VAR Corte = [Data_referencia]
+VAR SalasAtual = VALUES(Salas[Sala])
+VAR Escopo =
+    FILTER(
+        'Contratos Limpeza',
+        'Contratos Limpeza'[ID] > 0 && 'Contratos Limpeza'[Sala] IN SalasAtual && 'Contratos Limpeza'[DataInicio] <= Corte
+    )
+VAR Feito = [Distancia_acumulada_m]
+RETURN IF(
+    NOT ISEMPTY(Escopo),
+    IF(ISEMPTY(FILTER(Escopo, 'Contratos Limpeza'[StatusContrato] = "Em andamento")), Feito - [Meta_m], Feito - [Esperado_ate_hoje])
+)
+
+Ritmo_medio =
+VAR Corte = [Data_referencia]
+VAR SalasAtual = VALUES(Salas[Sala])
+VAR Escopo =
+    FILTER(
+        'Contratos Limpeza',
+        'Contratos Limpeza'[ID] > 0 && 'Contratos Limpeza'[Sala] IN SalasAtual && 'Contratos Limpeza'[DataInicio] <= Corte
+    )
+VAR Andando = FILTER(Escopo, 'Contratos Limpeza'[StatusContrato] = "Em andamento")
+VAR Usa = COUNTROWS(Andando) > 0
+VAR Alvo = FILTER(Escopo, NOT Usa || 'Contratos Limpeza'[StatusContrato] = "Em andamento")
+// por dia corrido desde o início do contrato
+RETURN SUMX(Alvo, DIVIDE([Distancia_acumulada_m], DATEDIFF('Contratos Limpeza'[DataInicio], MIN(Corte, 'Contratos Limpeza'[DataFim]), DAY)))
+
+Ritmo_pra_terminar =
+VAR Corte = [Data_referencia]
+VAR SalasAtual = VALUES(Salas[Sala])
+VAR Escopo =
+    FILTER(
+        'Contratos Limpeza',
+        'Contratos Limpeza'[ID] > 0 && 'Contratos Limpeza'[Sala] IN SalasAtual && 'Contratos Limpeza'[DataInicio] <= Corte
+    )
+VAR Andando = FILTER(Escopo, 'Contratos Limpeza'[StatusContrato] = "Em andamento")
+VAR Usa = COUNTROWS(Andando) > 0
+VAR Alvo = FILTER(Escopo, NOT Usa || 'Contratos Limpeza'[StatusContrato] = "Em andamento")
+// quanto precisa por dia corrido pra fechar a metragem no prazo
+RETURN SUMX(FILTER(Alvo, 'Contratos Limpeza'[StatusContrato] = "Em andamento"), DIVIDE([Saldo_meta_m], MAX(0, DATEDIFF(Corte, 'Contratos Limpeza'[DataFim], DAY))))
+
+Ritmo_medio_cartao =
+COALESCE([Ritmo_medio], 0)
+
+Ritmo_pra_terminar_cartao =
+COALESCE([Ritmo_pra_terminar], 0)
+
+Cor_ritmo =
+IF(ROUND([Ritmo_medio], 1) < ROUND([Ritmo_pra_terminar], 1), "#A3241A", "#14693A")
+
+Dias_com_limpeza_cartao =
+COALESCE([Dias_com_limpeza], 0)
+
+Kg_por_metro_cartao =
+COALESCE([Kg_por_metro], 0)
+
+Metros_14_dias =
+VAR Dia = MAX(Calendario[Data])
+VAR Fim = [Data_referencia]
+RETURN IF(Dia > Fim - 14 && Dia <= Fim, COALESCE([Metros_lancados_m], 0))
+
+Cor_dia =
+VAR Valor = [Metros_14_dias]
+VAR Fim = [Data_referencia]
+VAR Maior = MAXX(FILTER(ALLSELECTED(Calendario[DiaMes]), Calendario[DiaMes] > Fim - 14 && Calendario[DiaMes] <= Fim), [Metros_lancados_m])
+RETURN IF(Valor > 0 && Valor = Maior, "#113CEA", "#BFD0FB")
+
+Cor_mes =
+VAR Valor = [Metros_lancados_m]
+VAR Maior = MAXX(ALLSELECTED(Calendario[MesData]), [Metros_lancados_m])
+RETURN IF(Valor > 0 && Valor = Maior, "#113CEA", "#BFD0FB")
+
+Cor_mes_material =
+VAR Valor = [Material_t]
+VAR Maior = MAXX(ALLSELECTED(Calendario[MesData]), [Material_t])
+RETURN IF(Valor > 0 && Valor = Maior, "#113CEA", "#BFD0FB")
+
+Cor_turno =
+VAR Valor = [Metros_lancados_m]
+VAR Maior = MAXX(ALLSELECTED(Turnos[Nome], Turnos[Turno]), [Metros_lancados_m])
+RETURN IF(Valor > 0 && Valor = Maior, "#113CEA", "#BFD0FB")
+
+Cor_mapa =
+IF([Codigo_da_sala] = 2, "#C42B1C", IF([Codigo_da_sala] = 1, "#1B7F45", IF([Codigo_da_sala] = 3, "#113CEA", "#8A93A8")))
+
+Codigo_da_sala =
+VAR Corte = [Data_referencia]
+VAR SalasAtual = VALUES(Salas[Sala])
+VAR Escopo =
+    FILTER(
+        'Contratos Limpeza',
+        'Contratos Limpeza'[ID] > 0 && 'Contratos Limpeza'[Sala] IN SalasAtual && 'Contratos Limpeza'[DataInicio] <= Corte
+    )
+VAR Andando = FILTER(Escopo, 'Contratos Limpeza'[StatusContrato] = "Em andamento")
+VAR Usa = COUNTROWS(Andando) > 0
+VAR Alvo = FILTER(Escopo, NOT Usa || 'Contratos Limpeza'[StatusContrato] = "Em andamento")
+// na sala vale o contrato que está andando. Sem nenhum andando, o concluído
+RETURN IF(ISEMPTY(Escopo), 0, IF(NOT Usa, 3, IF([Contratos_atrasados] > 0, 2, 1)))
+
+Situacao_da_sala =
+IF([Codigo_da_sala] = 2, "Abaixo do ritmo", IF([Codigo_da_sala] = 1, "No ritmo", IF([Codigo_da_sala] = 3, "Concluído", "Sem contrato")))
+
+Fornos_limpos =
+VAR Corte = [Data_referencia]
+VAR SalasAtual = VALUES(Salas[Sala])
+VAR Escopo =
+    FILTER(
+        'Contratos Limpeza',
+        'Contratos Limpeza'[ID] > 0 && 'Contratos Limpeza'[Sala] IN SalasAtual && 'Contratos Limpeza'[DataInicio] <= Corte
+    )
+VAR Andando = FILTER(Escopo, 'Contratos Limpeza'[StatusContrato] = "Em andamento")
+VAR Usa = COUNTROWS(Andando) > 0
+VAR Alvo = FILTER(Escopo, NOT Usa || 'Contratos Limpeza'[StatusContrato] = "Em andamento")
+RETURN COALESCE(SUMX(Alvo, [Fornos_concluidos]), 0)
+
+Fornos_faltam =
+VAR Corte = [Data_referencia]
+VAR SalasAtual = VALUES(Salas[Sala])
+VAR Escopo =
+    FILTER(
+        'Contratos Limpeza',
+        'Contratos Limpeza'[ID] > 0 && 'Contratos Limpeza'[Sala] IN SalasAtual && 'Contratos Limpeza'[DataInicio] <= Corte
+    )
+VAR Andando = FILTER(Escopo, 'Contratos Limpeza'[StatusContrato] = "Em andamento")
+VAR Usa = COUNTROWS(Andando) > 0
+VAR Alvo = FILTER(Escopo, NOT Usa || 'Contratos Limpeza'[StatusContrato] = "Em andamento")
+RETURN COALESCE(SUMX(Alvo, [Fornos_restantes]), 0)
+
+Fornos_mais_de_uma_vez =
+VAR Corte = [Data_referencia]
+VAR SalasAtual = VALUES(Salas[Sala])
+VAR Escopo =
+    FILTER(
+        'Contratos Limpeza',
+        'Contratos Limpeza'[ID] > 0 && 'Contratos Limpeza'[Sala] IN SalasAtual && 'Contratos Limpeza'[DataInicio] <= Corte
+    )
+VAR Andando = FILTER(Escopo, 'Contratos Limpeza'[StatusContrato] = "Em andamento")
+VAR Usa = COUNTROWS(Andando) > 0
+VAR Alvo = FILTER(Escopo, NOT Usa || 'Contratos Limpeza'[StatusContrato] = "Em andamento")
+RETURN SUMX(
+    Alvo,
+    COUNTROWS(
+        FILTER(
+            CALCULATETABLE(
+                SUMMARIZE(ExecucaoFornos, ExecucaoFornos[ChaveForno], "@vezes", COUNTROWS(ExecucaoFornos)),
+                REMOVEFILTERS(Calendario), REMOVEFILTERS(Turnos), Calendario[Data] <= Corte
+            ),
+            [@vezes] > 1
+        )
+    )
+) + 0
+
+Metros_por_forno =
+VAR Corte = [Data_referencia]
+VAR SalasAtual = VALUES(Salas[Sala])
+VAR Escopo =
+    FILTER(
+        'Contratos Limpeza',
+        'Contratos Limpeza'[ID] > 0 && 'Contratos Limpeza'[Sala] IN SalasAtual && 'Contratos Limpeza'[DataInicio] <= Corte
+    )
+VAR Andando = FILTER(Escopo, 'Contratos Limpeza'[StatusContrato] = "Em andamento")
+VAR Usa = COUNTROWS(Andando) > 0
+VAR Alvo = FILTER(Escopo, NOT Usa || 'Contratos Limpeza'[StatusContrato] = "Em andamento")
+RETURN COALESCE(DIVIDE(SUMX(Alvo, [Distancia_acumulada_m]), SUMX(Alvo, [Fornos_concluidos])), 0)
+
+Proximo_forno =
+// segue o sentido do último lançamento do contrato, igual no app
+VAR Ultimo =
+    TOPN(
+        1,
+        FILTER(CALCULATETABLE(Lancamentos, REMOVEFILTERS(Calendario), REMOVEFILTERS(Turnos)), NOT ISBLANK(Lancamentos[FornoFinal])),
+        Lancamentos[ID], DESC
+    )
+VAR Ini = MAXX(Ultimo, Lancamentos[FornoInicial])
+VAR Fim = MAXX(Ultimo, Lancamentos[FornoFinal])
+VAR Fornos = VALUES(FornosContrato[Forno])
+VAR Prox = IF(ISBLANK(Fim), MINX(Fornos, FornosContrato[Forno]), Fim + IF(Fim >= COALESCE(Ini, Fim), 1, -1))
+RETURN IF(
+    HASONEVALUE('Contratos Limpeza'[ID]) && [Contrato_visivel] = 1 && [Fornos_restantes] > 0,
+    IF(Prox IN Fornos, Prox, MINX(FILTER(Fornos, FornosContrato[Forno] > Prox), FornosContrato[Forno]))
+)
+
+Cadastro_do_contrato =
+VAR Erro = SELECTEDVALUE('Contratos Limpeza'[ValidacaoContrato])
+RETURN IF([Contrato_visivel] = 1 && HASONEVALUE('Contratos Limpeza'[ID]) && SELECTEDVALUE('Contratos Limpeza'[ID]) > 0, IF(Erro = "", "Conferido", Erro))
+
+Total_lancamentos =
+COALESCE([Lancamentos], 0)
+
+Pra_conferir =
+COUNTROWS(FILTER(VALUES(Lancamentos[ID]), [Lancamento_visivel] = 1 && CALCULATE(MAX(Lancamentos[Conferir])) <> "")) + 0
+
+Pra_conferir_geral =
+// o aviso do painel olha tudo, sem o filtro de mês e turno
+CALCULATE([Pra_conferir], REMOVEFILTERS(Calendario), REMOVEFILTERS(Turnos))
+
+Sem_ticket =
+COUNTROWS(FILTER(VALUES(Lancamentos[ID]), [Lancamento_visivel] = 1 && COALESCE(CALCULATE(MAX(Lancamentos[Ticket])), "") = "")) + 0
+
+Com_anexo =
+COUNTROWS(FILTER(VALUES(Lancamentos[ID]), [Lancamento_visivel] = 1 && CALCULATE(COUNTROWS(Anexos)) > 0)) + 0
+
+Mostra_conferir =
+IF([Lancamento_visivel] = 1 && HASONEVALUE(Lancamentos[ID]) && MAX(Lancamentos[Conferir]) <> "", 1)
+
+Abrir_registro =
+IF([Mostra_conferir] = 1, "Abrir")
+
+Metros_linha =
+IF([Lancamento_visivel] = 1, COALESCE(SUM(Lancamentos[MetrosSalvos]), 0))
+
+Kg_linha =
+IF([Lancamento_visivel] = 1, SUM(Lancamentos[MaterialKg]))
+
+Linha_realizado =
+[Acumulado_evolucao_m]
+
+Linha_esperado =
+[Referencia_linear_m]
+
+Abrir_anexo =
+IF([Lancamento_visivel] = 1 && COUNTROWS(Anexos) > 0, "Abrir")
+
+Cor_conferir =
+IF([Pra_conferir_geral] > 0, "#9A5B00", "#5F6680")
+
+Cor_conferir_cartao =
+IF([Pra_conferir] > 0, "#9A5B00", "#11163D")
+
+Txt_salas =
+IF(ISFILTERED(Salas[Sala]), CONCATENATEX(VALUES(Salas[Sala]), Salas[Sala], ", ", Salas[Sala], ASC), "todas as salas")
+
+Txt_topo =
+VAR D = [Data_referencia]
+VAR Dia = SWITCH(WEEKDAY(D), 1, "Domingo", 2, "Segunda", 3, "Terça", 4, "Quarta", 5, "Quinta", 6, "Sexta", "Sábado")
+VAR M = SWITCH(MONTH(D), 1, "janeiro", 2, "fevereiro", 3, "março", 4, "abril", 5, "maio", 6, "junho", 7, "julho", 8, "agosto", 9, "setembro", 10, "outubro", 11, "novembro", "dezembro")
+RETURN Dia & ", " & DAY(D) & " de " & M & " · " & [Txt_salas]
+
+Txt_realizado =
+IF(ISBLANK([Meta_m]), "sem contrato no filtro", FORMAT([Atingimento], "0.0%", "pt-BR") & " dos " & FORMAT([Meta_m], "#,0", "pt-BR") & " m contratados")
+
+Txt_falta =
+VAR Corte = [Data_referencia]
+VAR SalasAtual = VALUES(Salas[Sala])
+VAR Escopo =
+    FILTER(
+        'Contratos Limpeza',
+        'Contratos Limpeza'[ID] > 0 && 'Contratos Limpeza'[Sala] IN SalasAtual && 'Contratos Limpeza'[DataInicio] <= Corte
+    )
+VAR Andando = FILTER(Escopo, 'Contratos Limpeza'[StatusContrato] = "Em andamento")
+VAR Usa = COUNTROWS(Andando) > 0
+VAR Alvo = FILTER(Escopo, NOT Usa || 'Contratos Limpeza'[StatusContrato] = "Em andamento")
+VAR N = COUNTROWS(Andando) + 0
+RETURN IF(N = 0, "nenhum em andamento", IF(N = 1, "no contrato em andamento", "nos " & N & " contratos em andamento"))
+
+Txt_abaixo =
+VAR Corte = [Data_referencia]
+VAR SalasAtual = VALUES(Salas[Sala])
+VAR Escopo =
+    FILTER(
+        'Contratos Limpeza',
+        'Contratos Limpeza'[ID] > 0 && 'Contratos Limpeza'[Sala] IN SalasAtual && 'Contratos Limpeza'[DataInicio] <= Corte
+    )
+VAR Atras = FILTER(Escopo, [Codigo_situacao] = 2 || [Codigo_situacao] = 4)
+VAR N = COUNTROWS(Atras) + 0
+RETURN IF(N = 0, "tudo em dia", IF(N = 1, CONCATENATEX(Atras, 'Contratos Limpeza'[Sala]) & ", " & FORMAT(SUMX(Atras, ABS([Diferenca_m])), "#,0", "pt-BR") & " m atrás", CONCATENATEX(Atras, 'Contratos Limpeza'[Sala], ", ")))
+
+Txt_material =
+IF(COALESCE([Distancia_acumulada_m], 0) = 0, "sem limpeza ainda", FORMAT(DIVIDE([Material_acumulado_kg], [Distancia_acumulada_m]), "#,0.0", "pt-BR") & " kg por metro")
+
+Txt_14_dias =
+IF([Data_referencia] = MAX(DataReferencia[Data]), "últimos 14 dias · hoje ainda em andamento", "14 dias até " & FORMAT([Data_referencia], "dd/MM", "pt-BR"))
+
+Txt_evolucao =
+VAR Corte = [Data_referencia]
+VAR SalasAtual = VALUES(Salas[Sala])
+VAR Escopo =
+    FILTER(
+        'Contratos Limpeza',
+        'Contratos Limpeza'[ID] > 0 && 'Contratos Limpeza'[Sala] IN SalasAtual && 'Contratos Limpeza'[DataInicio] <= Corte
+    )
+VAR Andando = FILTER(Escopo, 'Contratos Limpeza'[StatusContrato] = "Em andamento")
+VAR Usa = COUNTROWS(Andando) > 0
+VAR Alvo = FILTER(Escopo, NOT Usa || 'Contratos Limpeza'[StatusContrato] = "Em andamento")
+RETURN IF(
+    COUNTROWS(Alvo) = 1,
+    MAXX(Alvo, 'Contratos Limpeza'[Sala]) & " · " & FORMAT(MAXX(Alvo, 'Contratos Limpeza'[DataInicio]), "dd/MM/yyyy", "pt-BR") & " a " & FORMAT(MAXX(Alvo, 'Contratos Limpeza'[DataFim]), "dd/MM/yyyy", "pt-BR")
+        & " · " & MAX(0, DATEDIFF(Corte, MAXX(Alvo, 'Contratos Limpeza'[DataFim]), DAY)) & " dias restantes",
+    "Soma dos contratos · " & [Txt_salas]
+)
+
+Txt_dias =
+VAR Corte = [Data_referencia]
+RETURN "de " & COUNTROWS(FILTER(Calendario, Calendario[Data] <= Corte)) & " dias de contrato"
+
+Txt_acumulado =
+VAR D = [Distancia_acumulada_m] - [Esperado_ate_hoje]
+RETURN IF(ISBLANK([Meta_m]), ", sem contrato no filtro", ", " & FORMAT(ABS(D), "#,0", "pt-BR") & IF(D < 0, " m atrás do esperado (tracejado)", " m à frente do esperado (tracejado)"))
+
+Txt_turno =
+VAR Base = ADDCOLUMNS(VALUES(Turnos[Nome]), "@m", [Metros_lancados_m])
+VAR Maior = MAXX(Base, [@m])
+VAR Total = SUMX(Base, [@m])
+RETURN IF(COALESCE(Total, 0) = 0, "sem limpeza no período", CONCATENATEX(FILTER(Base, [@m] = Maior), LOWER(Turnos[Nome]), ", ") & " faz " & FORMAT(DIVIDE(Maior, Total), "0%"))
+
+Txt_fornos =
+VAR Corte = [Data_referencia]
+VAR SalasAtual = VALUES(Salas[Sala])
+VAR Escopo =
+    FILTER(
+        'Contratos Limpeza',
+        'Contratos Limpeza'[ID] > 0 && 'Contratos Limpeza'[Sala] IN SalasAtual && 'Contratos Limpeza'[DataInicio] <= Corte
+    )
+VAR Andando = FILTER(Escopo, 'Contratos Limpeza'[StatusContrato] = "Em andamento")
+VAR Usa = COUNTROWS(Andando) > 0
+VAR Alvo = FILTER(Escopo, NOT Usa || 'Contratos Limpeza'[StatusContrato] = "Em andamento")
+VAR Todos = SUMX(Alvo, [Fornos_da_sala])
+RETURN IF(COALESCE(Todos, 0) = 0, "sem contrato no filtro", FORMAT(DIVIDE([Fornos_limpos], Todos), "0%") & " dos " & FORMAT(Todos, "#,0", "pt-BR") & IF(COUNTROWS(Alvo) = 1, " do contrato", " dos " & COUNTROWS(Alvo) & " contratos"))
+
+Txt_lancamentos =
+VAR Primeira = CALCULATE(MIN(Lancamentos[Data]), KEEPFILTERS(TREATAS(VALUES(Salas[Sala]), Lancamentos[Sala])))
+RETURN IF(ISBLANK(Primeira), "nenhum no filtro", "desde " & FORMAT(Primeira, "dd/MM/yyyy", "pt-BR"))
+
+Txt_registros =
+[Total_lancamentos] & IF([Total_lancamentos] = 1, " lançamento", " lançamentos") & " · o registro abre no SharePoint, com o anexo"
+
+Txt_motivo =
+VAR N = [Pra_conferir]
+RETURN IF(N = 0, "nada pendente", IF(N = 1, LOWER(MAXX(FILTER(VALUES(Lancamentos[ID]), [Lancamento_visivel] = 1), CALCULATE(MAX(Lancamentos[Conferir])))), "falta ou não bate algum dado"))
+
+Txt_mes =
+VAR M = MONTH([Data_referencia])
+RETURN SWITCH(M, 1, "janeiro", 2, "fevereiro", 3, "março", 4, "abril", 5, "maio", 6, "junho", 7, "julho", 8, "agosto", 9, "setembro", 10, "outubro", 11, "novembro", "dezembro") & " até " & IF([Data_referencia] = MAX(DataReferencia[Data]), "hoje", FORMAT([Data_referencia], "dd/MM", "pt-BR"))
+
+Txt_conferir =
+VAR N = [Pra_conferir_geral]
+RETURN SWITCH(N, 0, "Nada pra conferir", 1, "1 lançamento pra conferir", N & " lançamentos pra conferir")
+
+Quadro_ritmo =
+VAR Corte = [Data_referencia]
+VAR SalasAtual = VALUES(Salas[Sala])
+VAR Escopo =
+    FILTER(
+        'Contratos Limpeza',
+        'Contratos Limpeza'[ID] > 0 && 'Contratos Limpeza'[Sala] IN SalasAtual && 'Contratos Limpeza'[DataInicio] <= Corte
+    )
+// primeiro quem está atrás, depois quem está no ritmo e por último os concluídos
+VAR Base = ADDCOLUMNS(Escopo, "@c", [Codigo_situacao])
+VAR ComOrdem = ADDCOLUMNS(Base, "@o", IF([@c] = 2 || [@c] = 4, 0, IF([@c] = 1, 1, 2)) * 1000000 - 'Contratos Limpeza'[ID])
+VAR ComPosicao =
+    ADDCOLUMNS(
+        ComOrdem,
+        "@p",
+            VAR Minha = [@o]
+            RETURN COUNTROWS(FILTER(ComOrdem, [@o] < Minha)) + 0
+    )
+VAR Qt = MIN(6, COUNTROWS(Escopo))
+VAR Grande = Qt <= 3
+VAR Desenho =
+    CONCATENATEX(
+        FILTER(ComPosicao, [@p] < 6),
+        VAR SalaAtual = 'Contratos Limpeza'[Sala]
+        VAR Nome = IF(COUNTROWS(FILTER(Base, 'Contratos Limpeza'[Sala] = SalaAtual)) > 1, SUBSTITUTE('Contratos Limpeza'[Rotulo], "·", "&%23183;"), SalaAtual)
+        VAR T = [@p] * IF(Grande, 88, 48)
+        VAR Feito = MIN(1, DIVIDE([Distancia_acumulada_m], [Meta_m]))
+        VAR Ref = MIN(1, DIVIDE([Esperado_ate_hoje], [Meta_m]))
+        VAR Rotulo = IF([@c] = 2, "Abaixo do ritmo", IF([@c] = 1, "No ritmo", IF([@c] = 3, "Conclu&%23237;do", "Prazo vencido")))
+        VAR Escuro = IF([@c] = 2, "%23A3241A", IF([@c] = 1, "%2314693A", IF([@c] = 3, "%23113CEA", "%23A3241A")))
+        VAR Claro = IF([@c] = 2, "%23FDECEA", IF([@c] = 1, "%23E7F5EC", IF([@c] = 3, "%23EAF0FF", "%23FDECEA")))
+        VAR Forte = IF([@c] = 2, "%23C42B1C", IF([@c] = 1, "%231B7F45", IF([@c] = 3, "%23113CEA", "%23C42B1C")))
+        VAR Larg = IF([@c] = 2, 115, IF([@c] = 1, 72, IF([@c] = 3, 81, 108)))
+        VAR UltimaLimpeza = CALCULATE(MAX(Lancamentos[Data]), REMOVEFILTERS(Calendario), REMOVEFILTERS(Turnos))
+        VAR Esq = IF([@c] = 3, FORMAT([Distancia_acumulada_m], "#,0", "pt-BR") & " m", "faz " & FORMAT(COALESCE([Ritmo_medio], 0), "#,0.0", "pt-BR") & " m/dia")
+        VAR Dir = IF([@c] = 3, "terminou em " & FORMAT(UltimaLimpeza, "dd/MM", "pt-BR"), IF([@c] = 4, "prazo acabou", "precisa de " & FORMAT(COALESCE([Ritmo_pra_terminar], 0), "#,0.0", "pt-BR")))
+        RETURN IF(
+            Grande,
+            "<text x='0' y='" & FORMAT(INT(T + 26), "0") & "' font-size='15' font-weight='600' fill='%2311163D' text-anchor='start'>" & Nome & "</text>"
+                & "<rect x='" & FORMAT(INT(368 - Larg), "0") & "' y='" & FORMAT(INT(T + 12), "0") & "' width='" & FORMAT(INT(Larg), "0") & "' height='23' rx='11.5' fill='" & Claro & "'/>"
+                & "<text x='" & FORMAT(INT(368 - Larg / 2), "0") & "' y='" & FORMAT(INT(T + 28), "0") & "' font-size='12.5' font-weight='600' fill='" & Escuro & "' text-anchor='middle'>" & Rotulo & "</text>"
+                & "<rect x='0' y='" & FORMAT(INT(T + 44), "0") & "' width='368' height='10' rx='5' fill='%23EEF1F6'/><rect x='0' y='" & FORMAT(INT(T + 44), "0") & "' width='" & FORMAT(INT(368 * Feito), "0") & "' height='10' rx='5' fill='" & Forte & "'/>"
+                & IF([@c] <> 3, "<rect x='" & FORMAT(INT(365 * Ref), "0") & "' y='" & FORMAT(INT(T + 40), "0") & "' width='3' height='18' rx='1.5' fill='%23000064'/>", "")
+                & "<text x='0' y='" & FORMAT(INT(T + 74), "0") & "' font-size='12.5' font-weight='400' fill='%235F6680' text-anchor='start'>" & Esq & "</text>"
+                & "<text x='368' y='" & FORMAT(INT(T + 74), "0") & "' font-size='12.5' font-weight='400' fill='%235F6680' text-anchor='end'>" & Dir & "</text>"
+                & IF([@p] + 1 < Qt, "<rect x='0' y='" & FORMAT(INT(T + 88), "0") & "' width='368' height='1' fill='%23E6E9F0'/>", ""),
+            "<text x='0' y='" & FORMAT(INT(T + 16), "0") & "' font-size='13' font-weight='600' fill='%2311163D' text-anchor='start'>" & Nome & "</text>"
+                & "<text x='252' y='" & FORMAT(INT(T + 16), "0") & "' font-size='11' font-weight='400' fill='%235F6680' text-anchor='end'>" & Esq & " &%23183; " & Dir & "</text>"
+                & "<rect x='" & FORMAT(INT(368 - Larg * 0.88), "0") & "' y='" & FORMAT(INT(T + 2), "0") & "' width='" & FORMAT(INT(Larg * 0.88), "0") & "' height='19' rx='9.5' fill='" & Claro & "'/>"
+                & "<text x='" & FORMAT(INT(368 - Larg * 0.44), "0") & "' y='" & FORMAT(INT(T + 15), "0") & "' font-size='11' font-weight='600' fill='" & Escuro & "' text-anchor='middle'>" & Rotulo & "</text>"
+                & "<rect x='0' y='" & FORMAT(INT(T + 28), "0") & "' width='368' height='8' rx='4' fill='%23EEF1F6'/><rect x='0' y='" & FORMAT(INT(T + 28), "0") & "' width='" & FORMAT(INT(368 * Feito), "0") & "' height='8' rx='4' fill='" & Forte & "'/>"
+                & IF([@c] <> 3, "<rect x='" & FORMAT(INT(365 * Ref), "0") & "' y='" & FORMAT(INT(T + 25), "0") & "' width='3' height='14' rx='1.5' fill='%23000064'/>", "")
+        ),
+        "",
+        [@p]
+    )
+RETURN IF(
+    ISEMPTY(Escopo),
+    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='368' height='" & "296" & "' viewBox='0 0 368 " & "296" & "' preserveAspectRatio='xMidYMin meet' font-family='Segoe UI,Arial,sans-serif'>" & "<text x='0' y='30' font-size='13' fill='%235F6680'>Nenhum contrato no filtro</text></svg>",
+    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='368' height='" & "296" & "' viewBox='0 0 368 " & "296" & "' preserveAspectRatio='xMidYMin meet' font-family='Segoe UI,Arial,sans-serif'>" & Desenho & "</svg>"
+)
+
+Quadro_fornos =
+VAR Corte = [Data_referencia]
+VAR SalasAtual = VALUES(Salas[Sala])
+VAR Escopo =
+    FILTER(
+        'Contratos Limpeza',
+        'Contratos Limpeza'[ID] > 0 && 'Contratos Limpeza'[Sala] IN SalasAtual && 'Contratos Limpeza'[DataInicio] <= Corte
+    )
+VAR Andando = FILTER(Escopo, 'Contratos Limpeza'[StatusContrato] = "Em andamento")
+VAR Usa = COUNTROWS(Andando) > 0
+VAR Alvo = FILTER(Escopo, NOT Usa || 'Contratos Limpeza'[StatusContrato] = "Em andamento")
+// um cartão por contrato e um quadrado por forno, 50 por linha
+VAR Base = ADDCOLUMNS(Alvo, "@n", CALCULATE(COUNTROWS(FornosContrato)) + 0)
+VAR ComAltura = ADDCOLUMNS(Base, "@h", 74 + 26 * ROUNDUP(DIVIDE([@n], 50), 0))
+VAR ComTopo =
+    ADDCOLUMNS(
+        ComAltura,
+        "@t",
+            VAR Meu = 'Contratos Limpeza'[ID]
+            RETURN SUMX(FILTER(ComAltura, 'Contratos Limpeza'[ID] > Meu), [@h] + 14) + 0
+    )
+VAR Total = SUMX(ComAltura, [@h] + 14)
+VAR Altura = FORMAT(MAX(538, Total + 24), "0")
+VAR Desenho =
+    CONCATENATEX(
+        ComTopo,
+        VAR Ident = 'Contratos Limpeza'[ID]
+        VAR Nome = 'Contratos Limpeza'[Sala]
+        VAR T = [@t]
+        VAR H = [@h]
+        VAR Qt = [@n]
+        VAR Cheias = INT(DIVIDE(Qt, 50))
+        VAR Resto = Qt - Cheias * 50
+        VAR Prox = [Proximo_forno]
+        VAR Cel =
+            ADDCOLUMNS(
+                CALCULATETABLE(SUMMARIZE(FornosContrato, FornosContrato[Forno], FornosContrato[Posicao]), FornosContrato[ContratoId] = Ident),
+                "@v",
+                    VAR F = FornosContrato[Forno]
+                    RETURN CALCULATE(COUNTROWS(ExecucaoFornos), ExecucaoFornos[Forno] = F, REMOVEFILTERS(Calendario), REMOVEFILTERS(Turnos), Calendario[Data] <= Corte) + 0
+            )
+        VAR Limpos = COUNTROWS(FILTER(Cel, [@v] > 0)) + 0
+        RETURN "<g transform='translate(0 " & FORMAT(INT(T), "0") & ")'><rect x='0.5' y='0.5' width='1015' height='" & FORMAT(INT(H - 1), "0") & "' rx='16' fill='white' stroke='%23E6E9F0'/><text x='16' y='30' font-size='16' font-weight='600' fill='%2311163D'>"
+            & Nome & " &%23183; " & FORMAT(Limpos, "0") & " de " & FORMAT(Qt, "0") & "</text><text x='16' y='49' font-size='13' fill='%235F6680'>do " & FORMAT(MINX(Cel, FornosContrato[Forno]), "0") & " ao " & FORMAT(MAXX(Cel, FornosContrato[Forno]), "0")
+            & IF(ISBLANK(Prox), "", " &%23183; pr&%23243;ximo: " & FORMAT(Prox, "0")) & "</text><g transform='translate(16 62) scale(19.740 26)'><path fill='url(%23f)' d='M0 0h50v" & FORMAT(Cheias, "0") & "h-50zM0 " & FORMAT(Cheias, "0") & "h" & FORMAT(Resto, "0") & "v1h-" & FORMAT(Resto, "0") & "z'/><path fill='url(%23l)' d='"
+            & CONCATENATEX(FILTER(Cel, [@v] = 1), "M" & FORMAT(MOD(FornosContrato[Posicao], 50), "0") & " " & FORMAT(INT(DIVIDE(FornosContrato[Posicao], 50)), "0") & "h1v1h-1z", "") & "'/><path fill='url(%23m)' d='"
+            & CONCATENATEX(FILTER(Cel, [@v] > 1), "M" & FORMAT(MOD(FornosContrato[Posicao], 50), "0") & " " & FORMAT(INT(DIVIDE(FornosContrato[Posicao], 50)), "0") & "h1v1h-1z", "") & "'/></g></g>",
+        ""
+    )
+RETURN "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='1016' height='" & Altura & "' viewBox='0 0 1016 " & Altura & "' preserveAspectRatio='xMidYMin meet' font-family='Segoe UI,Arial,sans-serif'>"
+    & "<defs><pattern id='f' width='1' height='1' patternUnits='userSpaceOnUse'><rect width='0.848' height='0.885' rx='0.152' ry='0.115' fill='%23DDE2EC'/></pattern><pattern id='l' width='1' height='1' patternUnits='userSpaceOnUse'><rect width='0.848' height='0.885' rx='0.152' ry='0.115' fill='%231B7F45'/></pattern><pattern id='m' width='1' height='1' patternUnits='userSpaceOnUse'><rect width='0.848' height='0.885' rx='0.152' ry='0.115' fill='%23D98A00'/></pattern></defs>" & Desenho
+    & "<g transform='translate(0 " & FORMAT(INT(Total + 2), "0") & ")'><rect x='0' y='0' width='12' height='12' rx='3' fill='%231B7F45'/><text x='18' y='11' font-size='13' fill='%2311163D'>Limpo</text><rect x='74' y='0' width='12' height='12' rx='3' fill='%23D98A00'/><text x='92' y='11' font-size='13' fill='%2311163D'>Mais de uma vez</text><rect x='213' y='0' width='12' height='12' rx='3' fill='%23DDE2EC'/><text x='231' y='11' font-size='13' fill='%2311163D'>Falta</text></g></svg>"
+
+Quadro_fornos_celular =
+VAR Corte = [Data_referencia]
+VAR SalasAtual = VALUES(Salas[Sala])
+VAR Escopo =
+    FILTER(
+        'Contratos Limpeza',
+        'Contratos Limpeza'[ID] > 0 && 'Contratos Limpeza'[Sala] IN SalasAtual && 'Contratos Limpeza'[DataInicio] <= Corte
+    )
+VAR Andando = FILTER(Escopo, 'Contratos Limpeza'[StatusContrato] = "Em andamento")
+VAR Usa = COUNTROWS(Andando) > 0
+VAR Alvo = FILTER(Escopo, NOT Usa || 'Contratos Limpeza'[StatusContrato] = "Em andamento")
+// um cartão por contrato e um quadrado por forno, 20 por linha
+VAR Base = ADDCOLUMNS(Alvo, "@n", CALCULATE(COUNTROWS(FornosContrato)) + 0)
+VAR ComAltura = ADDCOLUMNS(Base, "@h", 74 + 16 * ROUNDUP(DIVIDE([@n], 20), 0))
+VAR ComTopo =
+    ADDCOLUMNS(
+        ComAltura,
+        "@t",
+            VAR Meu = 'Contratos Limpeza'[ID]
+            RETURN SUMX(FILTER(ComAltura, 'Contratos Limpeza'[ID] > Meu), [@h] + 14) + 0
+    )
+VAR Total = SUMX(ComAltura, [@h] + 14)
+VAR Altura = FORMAT(MAX(420, Total + 24), "0")
+VAR Desenho =
+    CONCATENATEX(
+        ComTopo,
+        VAR Ident = 'Contratos Limpeza'[ID]
+        VAR Nome = 'Contratos Limpeza'[Sala]
+        VAR T = [@t]
+        VAR H = [@h]
+        VAR Qt = [@n]
+        VAR Cheias = INT(DIVIDE(Qt, 20))
+        VAR Resto = Qt - Cheias * 20
+        VAR Prox = [Proximo_forno]
+        VAR Cel =
+            ADDCOLUMNS(
+                CALCULATETABLE(SUMMARIZE(FornosContrato, FornosContrato[Forno], FornosContrato[Posicao]), FornosContrato[ContratoId] = Ident),
+                "@v",
+                    VAR F = FornosContrato[Forno]
+                    RETURN CALCULATE(COUNTROWS(ExecucaoFornos), ExecucaoFornos[Forno] = F, REMOVEFILTERS(Calendario), REMOVEFILTERS(Turnos), Calendario[Data] <= Corte) + 0
+            )
+        VAR Limpos = COUNTROWS(FILTER(Cel, [@v] > 0)) + 0
+        RETURN "<g transform='translate(0 " & FORMAT(INT(T), "0") & ")'><rect x='0.5' y='0.5' width='306' height='" & FORMAT(INT(H - 1), "0") & "' rx='16' fill='white' stroke='%23E6E9F0'/><text x='16' y='30' font-size='16' font-weight='600' fill='%2311163D'>"
+            & Nome & " &%23183; " & FORMAT(Limpos, "0") & " de " & FORMAT(Qt, "0") & "</text><text x='16' y='49' font-size='13' fill='%235F6680'>do " & FORMAT(MINX(Cel, FornosContrato[Forno]), "0") & " ao " & FORMAT(MAXX(Cel, FornosContrato[Forno]), "0")
+            & IF(ISBLANK(Prox), "", " &%23183; pr&%23243;ximo: " & FORMAT(Prox, "0")) & "</text><g transform='translate(16 62) scale(13.900 16)'><path fill='url(%23f)' d='M0 0h20v" & FORMAT(Cheias, "0") & "h-20zM0 " & FORMAT(Cheias, "0") & "h" & FORMAT(Resto, "0") & "v1h-" & FORMAT(Resto, "0") & "z'/><path fill='url(%23l)' d='"
+            & CONCATENATEX(FILTER(Cel, [@v] = 1), "M" & FORMAT(MOD(FornosContrato[Posicao], 20), "0") & " " & FORMAT(INT(DIVIDE(FornosContrato[Posicao], 20)), "0") & "h1v1h-1z", "") & "'/><path fill='url(%23m)' d='"
+            & CONCATENATEX(FILTER(Cel, [@v] > 1), "M" & FORMAT(MOD(FornosContrato[Posicao], 20), "0") & " " & FORMAT(INT(DIVIDE(FornosContrato[Posicao], 20)), "0") & "h1v1h-1z", "") & "'/></g></g>",
+        ""
+    )
+RETURN "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='307' height='" & Altura & "' viewBox='0 0 307 " & Altura & "' preserveAspectRatio='xMidYMin meet' font-family='Segoe UI,Arial,sans-serif'>"
+    & "<defs><pattern id='f' width='1' height='1' patternUnits='userSpaceOnUse'><rect width='0.784' height='0.812' rx='0.216' ry='0.188' fill='%23DDE2EC'/></pattern><pattern id='l' width='1' height='1' patternUnits='userSpaceOnUse'><rect width='0.784' height='0.812' rx='0.216' ry='0.188' fill='%231B7F45'/></pattern><pattern id='m' width='1' height='1' patternUnits='userSpaceOnUse'><rect width='0.784' height='0.812' rx='0.216' ry='0.188' fill='%23D98A00'/></pattern></defs>" & Desenho
+    & "<g transform='translate(0 " & FORMAT(INT(Total + 2), "0") & ")'><rect x='0' y='0' width='12' height='12' rx='3' fill='%231B7F45'/><text x='18' y='11' font-size='13' fill='%2311163D'>Limpo</text><rect x='74' y='0' width='12' height='12' rx='3' fill='%23D98A00'/><text x='92' y='11' font-size='13' fill='%2311163D'>Mais de uma vez</text><rect x='213' y='0' width='12' height='12' rx='3' fill='%23DDE2EC'/><text x='231' y='11' font-size='13' fill='%2311163D'>Falta</text></g></svg>"
+
+Nome_no_mapa =
+VAR Corte = [Data_referencia]
+VAR SalasAtual = VALUES(Salas[Sala])
+VAR Escopo =
+    FILTER(
+        'Contratos Limpeza',
+        'Contratos Limpeza'[ID] > 0 && 'Contratos Limpeza'[Sala] IN SalasAtual && 'Contratos Limpeza'[DataInicio] <= Corte
+    )
+VAR Andando = FILTER(Escopo, 'Contratos Limpeza'[StatusContrato] = "Em andamento")
+VAR Usa = COUNTROWS(Andando) > 0
+VAR Alvo = FILTER(Escopo, NOT Usa || 'Contratos Limpeza'[StatusContrato] = "Em andamento")
+VAR Cod = [Codigo_da_sala]
+VAR Avanco = DIVIDE(SUMX(Alvo, [Distancia_acumulada_m]), SUMX(Alvo, [Meta_m]))
+VAR Pct = FORMAT(MIN(1, Avanco), "0%")
+VAR Largura = IF(Cod = 0, 50, IF(LEN(Pct) > 3, 92, 86))
+VAR Cor = IF(Cod = 2, "%23C42B1C", IF(Cod = 1, "%231B7F45", IF(Cod = 3, "%23113CEA", "%235F6680")))
+VAR Rotulo = SELECTEDVALUE(Salas[Sala]) & IF(Cod = 0, "", " &%23183; " & SUBSTITUTE(Pct, "%", "%25"))
+RETURN "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='92' height='20' viewBox='0 0 92 20'><rect x='" & FORMAT(INT((92 - Largura) / 2), "0") & "' y='0' width='" & FORMAT(Largura, "0")
+    & "' height='20' rx='5' fill='white'/><text x='46' y='14.2' text-anchor='middle' font-family='Segoe UI,Arial,sans-serif' font-size='11.8' font-weight='600' fill='" & Cor & "'>" & Rotulo & "</text></svg>"
+
+Pino_S02 =
+CALCULATE([Nome_no_mapa], Salas[Sala] = "S02")
+
+Pino_S03 =
+CALCULATE([Nome_no_mapa], Salas[Sala] = "S03")
+
+Pino_S04 =
+CALCULATE([Nome_no_mapa], Salas[Sala] = "S04")
+
+Pino_S05 =
+CALCULATE([Nome_no_mapa], Salas[Sala] = "S05")
+
+Pino_S06 =
+CALCULATE([Nome_no_mapa], Salas[Sala] = "S06")
+
+Pino_S07 =
+CALCULATE([Nome_no_mapa], Salas[Sala] = "S07")
